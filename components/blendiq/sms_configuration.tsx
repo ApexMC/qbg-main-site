@@ -8,6 +8,9 @@ type ClientSmsConfigurationProps = {
   reminderLeadDays?: 1 | 2 | 3 | 4 | 5;
 };
 
+const panelClass = "rounded-2xl border border-border bg-muted/40 p-5";
+const insetClass = "rounded-xl bg-background p-4 shadow-sm ring-1 ring-border";
+
 export default function ClientSmsConfiguration({
   appointmentCreationEnabled = true,
   remindersEnabled = true,
@@ -15,25 +18,25 @@ export default function ClientSmsConfiguration({
 }: ClientSmsConfigurationProps) {
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="mx-auto max-w-5xl rounded-3xl justify-center border border-zinc-200 bg-white p-6 shadow-2xl shadow-zinc-200/70 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/30">
-        <div className="flex flex-col mb-6 items-center">
-          <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+      <div className="qbg-dark-surface mx-auto max-w-5xl rounded-3xl border border-border p-6 shadow-2xl shadow-black/20 dark:shadow-black/40">
+        <div className="mb-6 flex flex-col items-center">
+          <p className="text-sm font-medium text-muted-foreground">
             Client Messaging
           </p>
-          <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-2xl font-semibold tracking-tight">
             SMS Configuration
           </h2>
-          <p className="mt-2 max-w-xl text-center text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-2 max-w-xl text-center text-sm text-muted-foreground">
             Control which automated text messages are sent to each of your clients for their appointments.
           </p>
         </div>
 
-        <div className="mb-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="rounded-lg bg-white p-2 text-sm text-zinc-600 shadow-sm dark:bg-zinc-950 dark:text-zinc-400">
+        <div className="mb-4 rounded-2xl border border-border bg-muted/40 p-3">
+          <div className="rounded-lg bg-background p-2 text-sm text-muted-foreground shadow-sm ring-1 ring-border">
             <div className="flex flex-col items-center">
               <div className="flex items-center justify-center gap-2">
-                <CircleUser />
-                <p className="font-medium text-zinc-950 dark:text-white">
+                <CircleUser className="text-primary" />
+                <p className="font-medium text-foreground">
                   Doe, Jane
                 </p>
               </div>
@@ -46,13 +49,13 @@ export default function ClientSmsConfiguration({
 
         <div className="grid gap-4 md:grid-cols-2">
           {/* Appointment Creation SMS */}
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className={panelClass}>
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-semibold text-zinc-950 dark:text-white">
+                <h3 className="font-semibold">
                   Appointment Creation
                 </h3>
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Send a confirmation text when a new appointment is booked.
                 </p>
               </div>
@@ -60,8 +63,8 @@ export default function ClientSmsConfiguration({
               <StatusToggle enabled={appointmentCreationEnabled} />
             </div>
 
-            <div className="rounded-xl bg-white p-4 text-sm text-zinc-600 shadow-sm dark:bg-zinc-950 dark:text-zinc-400">
-              <p className="font-medium text-zinc-950 dark:text-white">
+            <div className={`${insetClass} text-sm text-muted-foreground`}>
+              <p className="font-medium text-foreground">
                 Message status
               </p>
               <p className="mt-1">
@@ -73,13 +76,13 @@ export default function ClientSmsConfiguration({
           </div>
 
           {/* Reminder Lead Days SMS */}
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className={panelClass}>
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-semibold text-zinc-950 dark:text-white">
+                <h3 className="font-semibold">
                   Appointment Reminder
                 </h3>
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Send a reminder before the upcoming appointment.
                 </p>
               </div>
@@ -87,12 +90,12 @@ export default function ClientSmsConfiguration({
               <StatusToggle enabled={remindersEnabled}/>
             </div>
 
-            <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-zinc-950">
+            <div className={insetClass}>
               <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-medium text-zinc-950 dark:text-white">
+                <p className="text-sm font-medium">
                   Reminder lead days
                 </p>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                <span className="text-sm text-muted-foreground">
                   {remindersEnabled ? `${reminderLeadDays} days prior` : "Disabled"}
                 </span>
               </div>
@@ -104,15 +107,11 @@ export default function ClientSmsConfiguration({
                   return (
                     <div
                       key={day}
-                      className={[
-                        "flex h-10 items-center justify-center rounded-xl border text-sm font-medium transition",
+                      className={`flex h-10 items-center justify-center rounded-xl border text-sm font-medium ${
                         isSelected
-                          ? "border-zinc-950 bg-zinc-950 text-white dark:border-white dark:bg-green-500 dark:text-zinc-950"
-                          : "border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500",
-                        !remindersEnabled && "opacity-40",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
+                          ? "border-blendiq-sms bg-blendiq-sms text-white"
+                          : "border-border bg-muted/50 text-muted-foreground"
+                      }`}
                     >
                       {day}
                     </div>
@@ -120,7 +119,7 @@ export default function ClientSmsConfiguration({
                 })}
               </div>
 
-              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Select how many days before the appointment the client should be
                 reminded.
               </p>
@@ -137,16 +136,14 @@ function StatusToggle({ enabled }: { enabled: boolean }) {
     <div
       className={[
         "relative flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition",
-        enabled
-          ? "bg-green-500 dark:bg-green-500"
-          : "bg-zinc-300 dark:bg-zinc-700",
+        enabled ? "bg-blendiq-sms" : "bg-foreground/35",
       ].join(" ")}
       aria-label={enabled ? "Enabled" : "Disabled"}
     >
       <div
         className={[
-          "h-5 w-5 rounded-full bg-white shadow-sm transition dark:bg-zinc-950",
-          enabled ? "translate-x-5" : "translate-x-0",
+          "h-5 w-5 rounded-full shadow-sm transition",
+          enabled ? "translate-x-5 bg-white" : "bg-foreground",
         ].join(" ")}
       />
     </div>

@@ -49,28 +49,35 @@ const focusAreas = [
 export default function Home() {
   return (
     <main>
-      <section className="qbg-container grid min-h-[calc(100svh-4.5rem)] items-center gap-12 py-16 grid-cols-1 lg:py-24">
-        <div className="max-w-7xl">
-          <h1 className="text-balance text-5xl font-bold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
-            Beauty education that moves <span className="text-pink-400">with you.</span>
-          </h1>
-          <p className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground sm:text-xl">
-            The Quantum Beauty Group is where beauty education meets innovation.
-            We create smarter, more engaging learning experiences that help beauty professionals, educators, schools, and apprentices thrive.
+      <section className="relative isolate overflow-hidden">
+        <div aria-hidden="true" className="qbg-glow pointer-events-none absolute inset-0 -z-10" />
+        <div aria-hidden="true" className="qbg-dots pointer-events-none absolute inset-0 -z-10 opacity-60" />
+        <div className="qbg-container grid min-h-[calc(88svh-4.5rem)] grid-cols-1 items-center gap-12 py-16 lg:py-24">
+        <div className="max-w-4xl">
+          <p className="qbg-rise inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-semibold text-muted-foreground shadow-xs backdrop-blur">
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+            Education in motion
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg">
-              <a href="#focus-points">Book a class 
+          <h1 className="qbg-rise mt-6 text-balance text-5xl font-bold leading-[0.98] tracking-[-0.045em] [--rise-delay:80ms] sm:text-6xl lg:text-7xl">
+            Beauty education and software that moves <span className="qbg-pink-gradient-text">with you.</span>
+          </h1>
+          <p className="qbg-rise mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground [--rise-delay:160ms] sm:text-xl">
+            The Quantum Beauty Group is where beauty education meets innovation.
+            We create smarter, more engaging learning experiences and software that help beauty professionals, educators, schools, and apprentices thrive.
+          </p>
+          <div className="qbg-rise mt-9 flex flex-col gap-3 [--rise-delay:240ms] sm:flex-row">
+            <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/25">
+              <a href="#focus-points">Book a class
                 <ArrowRight />
               </a>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="rounded-full">
               <Link href="/blend-iq">
                 Explore BlendIQ
               </Link>
             </Button>
           </div>
-          <div className="mt-10 grid max-w-xl grid-cols-3 gap-5 border-t border-border pt-6">
+          <div className="qbg-rise mt-12 grid max-w-xl grid-cols-3 gap-5 border-t border-border pt-6 [--rise-delay:320ms]">
             <div>
               <p className="text-2xl font-bold text-primary">42+</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -91,13 +98,14 @@ export default function Home() {
             </div>
           </div>
         </div>
+        </div>
       </section>
 
-      <section className="border-y border-border bg-card/55 py-8"><VideoBanner /></section>
+      <section className="pb-8"><div data-reveal><VideoBanner /></div></section>
 
       <section id="who-we-are" className="qbg-section scroll-mt-24">
         <div className="qbg-container grid gap-12 lg:grid-cols-[.7fr_1.3fr]">
-          <div>
+          <div data-reveal>
             <p className="qbg-eyebrow">
               Who we are
             </p>
@@ -105,7 +113,7 @@ export default function Home() {
               We do the studying. You keep your passion.
             </h2>
           </div>
-          <div className="space-y-5 text-lg leading-8 text-muted-foreground">
+          <div data-reveal className="space-y-5 text-lg leading-8 text-muted-foreground [--reveal-delay:120ms]">
             <p>
               Quantum Beauty Group is a team of licensed instructors who believe education should evolve as quickly as the beauty industry does.
             </p>
@@ -124,13 +132,13 @@ export default function Home() {
 
       <section id="focus-points" className="qbg-section scroll-mt-8 md:scroll-mt-0 border-y border-border bg-card/55">
         <div className="qbg-container">
-          <div className="mx-auto max-w-2xl text-center"><p className="qbg-eyebrow">What we teach</p><h2 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Grow the craft and the career.</h2><p className="mt-5 text-lg text-muted-foreground">Choose a focus area and shape a class around the skills your team needs next.</p></div>
+          <div data-reveal className="mx-auto max-w-2xl text-center"><p className="qbg-eyebrow">What we teach</p><h2 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Grow the craft and the career.</h2><p className="mt-5 text-lg text-muted-foreground">Choose a focus area and shape a class around the skills your team needs next.</p></div>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {focusAreas.map((area) => {
+            {focusAreas.map((area, index) => {
               const Icon = area.icon;
               return (
-                <Link key={area.href} href={area.href} className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Card className="h-full border-transparent py-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-xl group-hover:shadow-primary/10">
+                <Link key={area.href} href={area.href} data-reveal style={{ "--reveal-delay": `${index * 90}ms` } as React.CSSProperties} className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Card className="h-full rounded-2xl py-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-primary/10 group-hover:ring-primary/30">
                     <div className="relative aspect-4/3 overflow-hidden">
                       <Image 
                         src={`https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/focus-points/${area.image}`}
@@ -172,13 +180,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="blend-iq" className="qbg-section scroll-mt-24 overflow-hidden">
+      <section id="blend-iq" className="qbg-section relative isolate scroll-mt-24 overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute right-[-10%] top-1/2 -z-10 size-[42rem] -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
         <div className="qbg-container mx-auto grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <div>
+          <div data-reveal>
             <Badge variant="outline">
               Pre-release
             </Badge>
-            <p className="qbg-gradient-text mt-5 text-5xl font-black tracking-[-0.06em] sm:text-6xl">
+            <p className="qbg-gradient-text mt-5 w-fit text-5xl font-black tracking-[-0.06em] sm:text-6xl">
               BLEND IQ
             </p>
             <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -188,37 +197,33 @@ export default function Home() {
               Booking, client notes, formulas, finances, inventory, and reminders—designed around the way independent beauty professionals actually work.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild>
+              <Button asChild className="rounded-full">
                 <Link href="/blend-iq">
                   See what’s inside <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="rounded-full">
                 <Link href="/blend-iq/get-beta-access">
                   Apply for beta access
                 </Link>
               </Button>
             </div>
           </div>
-          <div className="mx-auto flex max-w-2xl items-center justify-center" aria-label="BlendIQ product previews">
-            {["header-finance.png", "header-scheduler.png", "header-vault.png"].map((image, index) => 
-              <Image
-                key={image}
-                src={`https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/${image}`}
-                alt={["Finance tracker", "Appointment scheduler", "Client vault"][index]}
-                width={300}
-                height={640}
-                sizes="(min-width: 1024px) 24vw, 29vw"
-                className={`h-auto flex-1 ${index > 0 ? "-ml-8 sm:-ml-25" : ""} ${index === 1 ? "-translate-y-5" : ""}`}
-              />
-            )}
-          </div>
+          <Image
+            data-reveal
+            src="https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/blendiq_hero.png"
+            alt="BlendIQ dashboard on a phone"
+            width={2160}
+            height={2160}
+            sizes="(min-width: 1280px) 40rem, (min-width: 1024px) 50vw, (min-width: 768px) 42rem, 100vw"
+            className="mx-auto h-auto w-full max-w-2xl [--reveal-delay:150ms]"
+          />
         </div>
       </section>
 
       <section id="book-a-class" className="qbg-section scroll-mt-24 border-t border-border bg-card/60">
         <div className="qbg-container">
-          <div className="mx-auto max-w-2xl text-center">
+          <div data-reveal className="mx-auto max-w-2xl text-center">
             <p className="qbg-eyebrow">Let’s learn together</p>
             <h2 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
               Book a class
@@ -232,7 +237,7 @@ export default function Home() {
               </Link>
             </Button>
           </div>
-          <BookAClassSelector />
+          <div data-reveal className="[--reveal-delay:100ms]"><BookAClassSelector /></div>
         </div>
       </section>
     </main>

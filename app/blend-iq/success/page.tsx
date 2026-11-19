@@ -17,10 +17,10 @@ export default async function SuccessPage({
 
   if (!session_id) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-black text-white">
-        <div>
-          <h1 className="text-2xl text-center font-bold">Missing session</h1>
-          <p className="text-center">No Checkout Session ID was provided.</p>
+      <main className="qbg-section flex min-h-[70vh] items-center justify-center px-5">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">Missing session</h1>
+          <p className="mt-2 text-muted-foreground">No Checkout Session ID was provided.</p>
         </div>
       </main>
     );
@@ -35,20 +35,20 @@ export default async function SuccessPage({
   });
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-black text-white">
-      <div className="max-w-lg w-full rounded-2xl border border-white/10 bg-white/5 p-8">
-        <h1 className="text-3xl font-bold mb-4">Payment successful</h1>
+    <main className="qbg-section flex min-h-[70vh] items-center justify-center px-5">
+      <div className="w-full max-w-lg rounded-3xl border border-border bg-card p-8 shadow-xl shadow-primary/5">
+        <h1 className="mb-4 text-3xl font-bold">Payment successful</h1>
         <p className="mb-4">
           Thanks! Your checkout was completed successfully.
         </p>
 
-        <div className="space-y-2 text-sm text-white/80">
+        <div className="space-y-2 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
           <p><strong>Session:</strong> {session.id}</p>
           <p><strong>Customer email:</strong> {session.customer_details?.email ?? "—"}</p>
           <p><strong>Status:</strong> {session.status}</p>
         </div>
 
-        <p className="mt-6 text-sm text-white/60">
+        <p className="mt-6 text-sm text-muted-foreground">
           Your account access will update automatically.
         </p>
       </div>

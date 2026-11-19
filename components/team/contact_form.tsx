@@ -49,7 +49,7 @@ export default function ContactForm() {
           <div className="space-y-2"><Label htmlFor="contact-subject">Subject</Label><Input id="contact-subject" name="subject" required /></div>
           <div className="space-y-2"><Label htmlFor="contact-message">Message</Label><Textarea id="contact-message" name="message" rows={6} required /></div>
           <Button type="submit" size="lg" disabled={status === "sending"}>{status === "sending" ? <LoaderCircle className="animate-spin" /> : <Send />}{status === "sending" ? "Sending…" : "Send message"}</Button>
-          {message && <p role="status" aria-live="polite" className={status === "success" ? "text-sm text-emerald-600 dark:text-emerald-400" : "text-sm text-destructive"}>{message}</p>}
+          {message && <p role="status" aria-live="polite" className={status === "success" ? "text-sm text-success" : "text-sm text-destructive"}>{message}</p>}
         </form>
       </CardContent>
     </Card>

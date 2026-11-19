@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer/footer";
+import ScrollReveal from "@/components/motion/scroll-reveal";
+import SmoothScroll from "@/components/motion/smooth-scroll";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Analytics } from "@vercel/analytics/next";
@@ -99,6 +101,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <div id="main-content">{children}</div>
             <Footer />
           </TooltipProvider>
+          <SmoothScroll />
+          <ScrollReveal />
           <Analytics />
           <SpeedInsights />
         </ThemeProvider>

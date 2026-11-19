@@ -9,15 +9,17 @@ export const metadata = createPageMetadata({
 
 export default function NewUserValidationPage() {
   return (
-    <div className="min-h-[50vh] flex flex-col items-center justify-center bg-zinc-50 dark:bg-black">
-      <h1 className="text-2xl text-center uppercase font-bold mb-4 text-black dark:text-zinc-50">
-        <span className="gradient-text" style={{ "--text-size": "4rem" } as React.CSSProperties}>
+    <main className="relative isolate flex min-h-[60vh] flex-col items-center justify-center overflow-hidden px-5 py-20">
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-[36rem] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-3xl" />
+      <h1 className="qbg-rise text-center font-bold">
+        <span className="qbg-pink-gradient-text block text-6xl font-black tracking-[-0.05em] sm:text-7xl">
             YOU&apos;RE IN!
-        </span><br/>Welcome to Quantum Beauty Group!
+        </span>
+        <span className="mt-4 block text-2xl tracking-tight">Welcome to Quantum Beauty Group!</span>
       </h1>
-      <p className="text-center text-zinc-600 dark:text-zinc-400 max-w-lg">
+      <p className="qbg-rise mt-4 max-w-lg text-center text-muted-foreground [--rise-delay:120ms]">
         Your account has been successfully created.<br/>This account is used to login to both BlendIQ and the website.
       </p>
-    </div>
+    </main>
   );
 }

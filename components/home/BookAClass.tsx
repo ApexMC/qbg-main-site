@@ -63,7 +63,7 @@ export default function BookAClassSelector() {
             </div>
             {bookingType === "inPerson" && <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2"><Field id="booking-address" label="Street address"><Input id="booking-address" name="address" autoComplete="street-address" required /></Field><Field id="booking-city" label="City"><Input id="booking-city" name="city" autoComplete="address-level2" required /></Field><Field id="booking-state" label="State"><select id="booking-state" name="state" autoComplete="address-level1" required className={selectClass}><option value="">Choose a state</option>{US_STATES.map((state) => <option key={state.value} value={state.value}>{state.label}</option>)}</select></Field><Field id="booking-zip" label="ZIP code"><Input id="booking-zip" name="zipCode" inputMode="numeric" autoComplete="postal-code" maxLength={10} required /></Field></div>}
             <Button type="submit" size="lg" disabled={status === "sending"}>{status === "sending" ? <LoaderCircle className="animate-spin" /> : <Check />}{status === "sending" ? "Sending…" : "Submit request"}</Button>
-            {message && <p role="status" aria-live="polite" className={status === "success" ? "text-sm text-emerald-600 dark:text-emerald-400" : "text-sm text-destructive"}>{message}</p>}
+            {message && <p role="status" aria-live="polite" className={status === "success" ? "text-sm text-success" : "text-sm text-destructive"}>{message}</p>}
           </form>
         </CardContent>
       </Card>

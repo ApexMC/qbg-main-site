@@ -9,6 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -107,53 +110,54 @@ export default function ResetPasswordPage() {
   }
 
   return (
-      <div className="min-h-[75vh] bg-zinc-50 dark:bg-black relative z-0">
-        <main className="mx-auto w-full max-w-md px-6 py-16">
-          <Card>
+      <main className="qbg-section min-h-[75vh]">
+        <div className="mx-auto w-full max-w-md px-5 sm:px-8">
+          <Card className="border-primary/10 bg-card/90 shadow-xl shadow-primary/5">
             <CardHeader>
-              <CardTitle>Reset Password</CardTitle>
+              <CardTitle className="text-2xl">Reset Password</CardTitle>
               <CardDescription>
                 {message && (
                   messageClass === "qbg-success" ? (
-                    <p className={`mt-2 text-green-500 ${messageClass}`}>{message}</p>
+                    <p role="status" className={`mt-2 rounded-xl bg-success/10 p-3 text-success ${messageClass}`}>{message}</p>
                   ) : (
-                    <p className={`mt-2 text-red-500 ${messageClass}`}>{message}</p>
+                    <p role="alert" className={`mt-2 rounded-xl bg-destructive/10 p-3 text-destructive ${messageClass}`}>{message}</p>
                   ))
                 }
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form className="space-y-5" onSubmit={handleSubmit}>
-                <div>
-                  <label htmlFor="new-password" className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                <div className="space-y-2">
+                  <Label htmlFor="new-password">
                     New Password
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     type="password"
                     id="new-password"
                     name="new-password"
+                    autoComplete="new-password"
                     required
                     disabled={isDisabled}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter a strong new password"
-                    className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-pink-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
                   />
-                  <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                  <p className="text-sm text-muted-foreground">
                     Tip: Use at least 8 characters with a mix of letters, numbers &amp; symbols.
                   </p>
                 </div>
-                <button
+                <Button
                   type="submit"
-                  className="w-full rounded-lg bg-pink-500 px-4 py-2 text-sm font-medium text-white hover:bg-pink-600 disabled:opacity-50"
+                  size="lg"
+                  className="w-full"
                   disabled={isDisabled || !isReady}
                 >
                   Update Password
-                </button>
+                </Button>
               </form>
             </CardContent>
           </Card>
-        </main>
-      </div>
+        </div>
+      </main>
   );
 }

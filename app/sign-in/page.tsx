@@ -64,7 +64,7 @@ export default function SignInPage() {
             <Field id="password" label="Password"><Input id="password" name="password" type="password" autoComplete={activeTab === "signin" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} required /></Field>
             {activeTab === "signup" && <Field id="confirm-password" label="Confirm password"><Input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required /></Field>}
             {activeTab === "signin" && <div className="text-right"><Link href="/account/password-reset" className="text-sm font-medium text-primary hover:underline">Reset password</Link></div>}
-            {notice && <p role="status" className={notice.success ? "rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600" : "rounded-xl bg-destructive/10 p-3 text-sm text-destructive"}>{notice.text}</p>}
+            {notice && <p role="status" className={notice.success ? "rounded-xl bg-success/10 p-3 text-sm text-success" : "rounded-xl bg-destructive/10 p-3 text-sm text-destructive"}>{notice.text}</p>}
             <Button type="submit" size="lg" className="w-full" disabled={!configured || loading}>{loading && <LoaderCircle className="animate-spin" />}{loading ? "Please wait…" : activeTab === "signin" ? "Sign in" : "Create account"}</Button>
           </form>
         </CardContent>

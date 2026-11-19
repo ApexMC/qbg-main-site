@@ -19,9 +19,10 @@ export default function FocusAreaPage({
 }: FocusAreaPageProps) {
   return (
     <main>
-      <section className="qbg-section">
+      <section className="qbg-section relative isolate overflow-hidden">
+        <div aria-hidden="true" className="qbg-glow pointer-events-none absolute inset-0 -z-10" />
         <div className="qbg-container grid items-start gap-12 lg:grid-cols-[minmax(18rem,24rem)_1fr] lg:gap-16">
-          <div className="mx-auto w-full max-w-sm space-y-6 lg:mx-0">
+          <div className="qbg-rise mx-auto w-full max-w-sm space-y-6 [--rise-delay:200ms] lg:mx-0">
             <div className="mx-auto w-full max-w-xs">
               <Image
                 src={image}
@@ -52,17 +53,17 @@ export default function FocusAreaPage({
               </CardContent>
             </Card>
           </div>
-          <div>
-            <h2 className="font-bold text-xl">We Support</h2>
-            <h1 className="mt-2 text-5xl font-bold tracking-[-0.045em] sm:text-6xl">{title}</h1>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">{description}</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg">
+          <div className="lg:pt-6">
+            <p className="qbg-eyebrow qbg-rise">We Support</p>
+            <h1 className="qbg-rise mt-3 text-5xl font-bold tracking-[-0.045em] [--rise-delay:80ms] sm:text-6xl">{title}</h1>
+            <p className="qbg-rise mt-6 max-w-2xl text-lg leading-8 text-muted-foreground [--rise-delay:160ms]">{description}</p>
+            <div className="qbg-rise mt-9 flex flex-wrap gap-3 [--rise-delay:240ms]">
+              <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/25">
                 <Link href="/#book-a-class">
                   Build Your Class <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline">
+              <Button asChild size="lg" variant="outline" className="rounded-full">
                 <Link href="/services">See Our Services</Link>
               </Button>
             </div>
