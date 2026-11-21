@@ -153,7 +153,7 @@ export default function AppointmentTextEditor() {
   }
 
   return (
-    <div className="qbg-dark-surface overflow-hidden rounded-3xl border border-border shadow-2xl shadow-black/20 dark:shadow-black/40">
+    <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
       <div className="flex items-center gap-3 border-b border-border bg-muted/50 px-4 py-3.5 sm:px-6">
         {openType ? (
           <button
@@ -350,7 +350,7 @@ function MessageEditor({ type, parts, onChange }: MessageEditorProps) {
             id="appointment-message-count"
             className={cn(
               "text-xs font-medium tabular-nums",
-              room < 0 ? "text-red-300" : room <= 10 ? "text-primary" : "text-muted-foreground",
+              room < 0 ? "text-destructive" : room <= 10 ? "text-primary" : "text-muted-foreground",
             )}
           >
             {length}/{smsCharacterLimit}

@@ -319,7 +319,7 @@ export default function PricingPage() {
 
       <section className="pb-24">
         <div className="qbg-container max-w-6xl">
-          <div data-reveal className="qbg-dark-surface relative isolate overflow-hidden rounded-[2rem] px-6 py-16 shadow-2xl ring-1 ring-border sm:px-12 sm:py-20">
+          <div data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-6 py-16 text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
             <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 size-96 rounded-full bg-primary/25 blur-3xl" />
             <div className="max-w-3xl">
               <p className="text-sm font-bold uppercase tracking-[0.24em] text-primary">
@@ -338,7 +338,7 @@ export default function PricingPage() {
               <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/30">
                 <Link href="/#book-a-class">Book A Class <ArrowRight /></Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10">
+              <Button asChild size="lg" variant="outline" className="rounded-full">
                 <Link href="/contact">Contact Us</Link>
               </Button>
             </div>

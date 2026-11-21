@@ -76,12 +76,17 @@ export default function Home() {
                 Explore BlendIQ
               </Link>
             </Button>
+            <Button asChild size="lg" variant="outline" className="rounded-full">
+              <Link href="/salon">
+                See our salon
+              </Link>
+            </Button>
           </div>
           <div className="qbg-rise mt-12 grid max-w-xl grid-cols-3 gap-5 border-t border-border pt-6 [--rise-delay:320ms]">
             <div>
-              <p className="text-2xl font-bold text-primary">42+</p>
+              <p className="text-2xl font-bold text-primary">15+</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Years of combined experience
+                Years of experience
               </p>
             </div>
             <div>
@@ -133,43 +138,43 @@ export default function Home() {
       <section id="focus-points" className="qbg-section scroll-mt-8 md:scroll-mt-0 border-y border-border bg-card/55">
         <div className="qbg-container">
           <div data-reveal className="mx-auto max-w-2xl text-center"><p className="qbg-eyebrow">What we teach</p><h2 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Grow the craft and the career.</h2><p className="mt-5 text-lg text-muted-foreground">Choose a focus area and shape a class around the skills your team needs next.</p></div>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {focusAreas.map((area, index) => {
               const Icon = area.icon;
               return (
-                <Link key={area.href} href={area.href} data-reveal style={{ "--reveal-delay": `${index * 90}ms` } as React.CSSProperties} className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Card className="h-full rounded-2xl py-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-primary/10 group-hover:ring-primary/30">
+                <Link key={area.href} href={area.href} data-reveal style={{ "--reveal-delay": `${index * 90}ms` } as React.CSSProperties} className="group min-w-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Card className="h-full gap-3 rounded-2xl py-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-primary/10 group-hover:ring-primary/30 sm:gap-4">
                     <div className="relative aspect-4/3 overflow-hidden">
                       <Image 
                         src={`https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/focus-points/${area.image}`}
                         alt=""
                         fill
-                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                        sizes="(min-width: 1024px) 25vw, 50vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
-                    <CardHeader>
-                      <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                        <Icon className="size-5" />
+                    <CardHeader className="px-3 sm:px-4">
+                      <span className="mb-2 flex size-8 items-center justify-center rounded-xl bg-secondary text-primary sm:mb-3 sm:size-10">
+                        <Icon className="size-4 sm:size-5" />
                       </span>
-                      <CardTitle className="text-xl">
+                      <CardTitle className="break-words text-base sm:text-xl">
                         {area.title}
                       </CardTitle>
-                      <CardDescription className="leading-6">
+                      <CardDescription className="leading-5 sm:leading-6">
                         {area.description}
                       </CardDescription>
                     </CardHeader>
-                    <CardContent className="pb-5">
+                    <CardContent className="px-3 pb-4 sm:px-4 sm:pb-5">
                       <ul className="space-y-2 text-sm text-muted-foreground">
                         {area.topics.map((topic) => (
-                          <li key={topic} className="flex items-center gap-2">
-                            <span className="size-1.5 rounded-full bg-primary" />
+                          <li key={topic} className="flex items-start gap-1.5 sm:items-center sm:gap-2">
+                            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary sm:mt-0" />
                             {topic}
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-5 flex items-center gap-1 text-sm font-semibold text-primary">
-                        Explore classes <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                      <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-primary sm:mt-5">
+                        Explore classes <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-1" />
                       </p>
                     </CardContent>
                   </Card>
@@ -182,7 +187,7 @@ export default function Home() {
 
       <section id="blend-iq" className="qbg-section relative isolate scroll-mt-24 overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute right-[-10%] top-1/2 -z-10 size-[42rem] -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
-        <div className="qbg-container mx-auto grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="qbg-container mx-auto grid items-center gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
           <div data-reveal>
             <Badge variant="outline">
               Pre-release
@@ -216,7 +221,7 @@ export default function Home() {
             width={2160}
             height={2160}
             sizes="(min-width: 1280px) 40rem, (min-width: 1024px) 50vw, (min-width: 768px) 42rem, 100vw"
-            className="mx-auto h-auto w-full max-w-2xl [--reveal-delay:150ms]"
+            className="mx-auto -my-6 h-auto w-full max-w-2xl [--reveal-delay:150ms] lg:my-0"
           />
         </div>
       </section>

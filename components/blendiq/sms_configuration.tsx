@@ -18,7 +18,7 @@ export default function ClientSmsConfiguration({
 }: ClientSmsConfigurationProps) {
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="qbg-dark-surface mx-auto max-w-5xl rounded-3xl border border-border p-6 shadow-2xl shadow-black/20 dark:shadow-black/40">
+      <div className="mx-auto max-w-5xl rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
         <div className="mb-6 flex flex-col items-center">
           <p className="text-sm font-medium text-muted-foreground">
             Client Messaging

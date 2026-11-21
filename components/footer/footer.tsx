@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Instagram, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const explore = [["About", "/about"], ["BlendIQ", "/blend-iq"], ["Our Services", "/services"], ["Class pricing", "/class-pricing-guide"], ["Contact", "/contact"]] as const;
+const explore = [["About", "/about"], ["Salon", "/salon"], ["BlendIQ", "/blend-iq"], ["Our Services", "/services"], ["Class pricing", "/class-pricing-guide"], ["Contact", "/contact"]] as const;
 const linkClass = "transition-colors hover:text-foreground";
 
 export default function Footer() {

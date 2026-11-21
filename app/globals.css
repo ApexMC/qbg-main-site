@@ -109,28 +109,6 @@
   ::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); }
 }
 
-@layer components {
-  /* Keep product previews and dark callouts legible in either site theme. */
-  .qbg-dark-surface {
-    color-scheme: dark;
-    scrollbar-color: color-mix(in oklab, var(--foreground) 40%, transparent) transparent;
-    --background: #111113;
-    --foreground: #f5f5f6;
-    --card: #161618;
-    --card-foreground: var(--foreground);
-    --muted: #242427;
-    --muted-foreground: #b4b4ba;
-    --accent: #422232;
-    --accent-foreground: var(--primary);
-    --primary: #ffa9d0;
-    --primary-foreground: #301020;
-    --border: oklch(1 0 0 / 14%);
-    --input: #74747a;
-    --ring: var(--primary);
-    @apply bg-card text-card-foreground;
-  }
-}
-
 @layer utilities {
   .qbg-container { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
   .qbg-section { @apply py-20 sm:py-24 lg:py-28; }

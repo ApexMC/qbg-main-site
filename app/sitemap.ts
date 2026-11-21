@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/services`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE_URL}/salon`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/beauty-schools`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/apprenticeships`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/licensed-professionals`, changeFrequency: "monthly", priority: 0.8 },

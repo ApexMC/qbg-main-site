@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
+  { href: "/salon", label: "Salon" },
   { href: "/blend-iq", label: "BlendIQ" },
   { href: "/services", label: "Our Services" },
   { href: "/contact", label: "Contact" },

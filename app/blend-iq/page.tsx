@@ -99,7 +99,7 @@ export default function BlendIqPage() {
 
       <section className="qbg-section border-t border-border">
         <div className="qbg-container">
-          <div data-reveal className="qbg-dark-surface relative isolate overflow-hidden rounded-[2rem] px-6 py-16 text-center shadow-2xl ring-1 ring-border sm:px-12 sm:py-20">
+          <div data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-6 py-16 text-center text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
             <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-[48rem] max-w-[160%] -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary/25 blur-3xl" />
             <p className="text-sm font-bold uppercase tracking-[0.22em] text-primary">
               BlendIQ Pro
@@ -112,13 +112,13 @@ export default function BlendIqPage() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               {platforms.map(([image, label]) =>
-                <span key={image} className="flex size-14 items-center justify-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+                <span key={image} className="flex size-14 items-center justify-center rounded-2xl bg-muted ring-1 ring-border">
                   <Image
                     src={`https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/${image}`}
                     alt={label}
                     width={44}
                     height={44}
-                    className="size-8 object-contain"
+                    className="size-8 object-contain invert dark:invert-0"
                   />
                 </span>
               )}

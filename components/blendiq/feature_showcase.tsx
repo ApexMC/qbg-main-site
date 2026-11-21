@@ -160,7 +160,7 @@ export default function FeatureShowcaseCard() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="qbg-dark-surface overflow-hidden rounded-[2rem] border border-border shadow-2xl shadow-black/20 dark:shadow-black/40">
+      <div className="overflow-hidden rounded-[2rem] border border-border bg-card text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
         <div className="border-b border-border bg-muted/50 p-3">
           <div className="flex gap-2 overflow-x-auto p-1" role="group" aria-label="BlendIQ features">
             {features.map((feature, index) => {

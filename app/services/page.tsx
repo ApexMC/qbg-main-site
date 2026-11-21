@@ -195,9 +195,9 @@ export default function ServicesPage() {
               </Button>
             </article>
 
-            <article data-reveal className="relative overflow-hidden rounded-4xl bg-foreground p-7 text-background shadow-lg [--reveal-delay:120ms] sm:p-9 dark:bg-card dark:text-card-foreground dark:ring-1 dark:ring-border">
+            <article data-reveal className="relative overflow-hidden rounded-4xl border border-border bg-card p-7 text-card-foreground shadow-sm [--reveal-delay:120ms] sm:p-9">
               <div className="relative">
-                <div className="-mx-7 -mt-7 mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 bg-orange-300 px-7 py-3 text-orange-950 sm:-mx-9 sm:-mt-9 sm:mb-9 sm:px-9">
+                <div className="-mx-7 -mt-7 mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-orange-100 px-7 py-3 text-orange-950 sm:-mx-9 sm:-mt-9 sm:mb-9 sm:px-9 dark:bg-orange-300">
                   <span className="text-xs font-bold uppercase tracking-[0.2em]">
                     Coming soon
                   </span>
@@ -207,7 +207,7 @@ export default function ServicesPage() {
                 </div>
                 <div className="flex items-start justify-between gap-5">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-pink-300 dark:text-primary">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
                       Learn on your time
                     </p>
                     <h3 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -221,7 +221,7 @@ export default function ServicesPage() {
                     </span>
                   </div>
                 </div>
-                <p className="mt-5 leading-7 text-background/70 dark:text-muted-foreground">
+                <p className="mt-5 leading-7 text-muted-foreground">
                   Our video-based education solution makes continued learning
                   more accessible, repeatable, and easier to fit into a full day.
                 </p>
@@ -235,8 +235,8 @@ export default function ServicesPage() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-9 flex items-center gap-3 border-t border-background/15 pt-6 text-sm text-background/70 dark:border-border dark:text-muted-foreground">
-                  <Clock3 className="size-4 text-pink-300 dark:text-primary" />
+                <div className="mt-9 flex items-center gap-3 border-t border-border pt-6 text-sm text-muted-foreground">
+                  <Clock3 className="size-4 text-primary" />
                   Learn where you are, when it works for you.
                 </div>
               </div>
