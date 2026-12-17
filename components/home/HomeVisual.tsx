@@ -10,7 +10,6 @@ type Position = [number, number, number];
 const PINK = "#f85ab4";
 const SOFT_PINK = "#ff9bd3";
 const WHITE = "#f8edf5";
-const MUTED = "#a58f9f";
 
 const CORE: Position = [0, 0, 0];
 
@@ -36,126 +35,6 @@ const NODES = [
     delay: 0.72,
   },
 ];
-
-/* =========================================================
-   HEAD / BEAUTY FORM
-========================================================= */
-
-function BeautyForm() {
-  const group = useRef<THREE.Group>(null);
-
-  const outline = useMemo(() => {
-    const points = [
-      new THREE.Vector3(-0.55, 2.1, 0),
-      new THREE.Vector3(-1.15, 1.88, 0),
-      new THREE.Vector3(-1.48, 1.35, 0),
-      new THREE.Vector3(-1.52, 0.83, 0),
-
-      // subtle face profile
-      new THREE.Vector3(-1.33, 0.55, 0),
-      new THREE.Vector3(-1.52, 0.3, 0),
-      new THREE.Vector3(-1.3, 0.08, 0),
-      new THREE.Vector3(-1.38, -0.28, 0),
-      new THREE.Vector3(-1.16, -0.52, 0),
-
-      // jaw / neck
-      new THREE.Vector3(-0.9, -0.95, 0),
-      new THREE.Vector3(-0.5, -1.35, 0),
-      new THREE.Vector3(-0.15, -1.72, 0),
-
-      // back of head / hair
-      new THREE.Vector3(0.48, -1.5, 0),
-      new THREE.Vector3(0.95, -1.05, 0),
-      new THREE.Vector3(1.25, -0.4, 0),
-      new THREE.Vector3(1.4, 0.45, 0),
-      new THREE.Vector3(1.2, 1.15, 0),
-      new THREE.Vector3(0.65, 1.78, 0),
-      new THREE.Vector3(0.05, 2.05, 0),
-      new THREE.Vector3(-0.55, 2.1, 0),
-    ];
-
-    return new THREE.CatmullRomCurve3(points, false, "catmullrom", 0.2)
-      .getPoints(100)
-      .map((point) => [point.x, point.y, point.z] as Position);
-  }, []);
-
-  const hairStrands = useMemo(() => {
-    const strandSets = [
-      [
-        [-0.3, 1.9, 0],
-        [0.25, 1.45, 0],
-        [0.55, 0.6, 0],
-        [0.38, -0.7, 0],
-        [0.05, -1.45, 0],
-      ],
-      [
-        [0.18, 1.78, 0],
-        [0.7, 1.25, 0],
-        [0.9, 0.35, 0],
-        [0.72, -0.65, 0],
-        [0.35, -1.25, 0],
-      ],
-      [
-        [-0.75, 1.7, 0],
-        [-0.15, 1.3, 0],
-        [0.15, 0.6, 0],
-        [0.05, -0.4, 0],
-        [-0.3, -1.15, 0],
-      ],
-    ];
-
-    return strandSets.map((strand) => {
-      const curve = new THREE.CatmullRomCurve3(
-        strand.map(
-          ([x, y, z]) => new THREE.Vector3(x, y, z)
-        )
-      );
-
-      return curve
-        .getPoints(50)
-        .map((point) => [point.x, point.y, point.z] as Position);
-    });
-  }, []);
-
-  useFrame(({ pointer }) => {
-    if (!group.current) return;
-
-    group.current.rotation.y = THREE.MathUtils.lerp(
-      group.current.rotation.y,
-      pointer.x * 0.08,
-      0.035
-    );
-
-    group.current.rotation.x = THREE.MathUtils.lerp(
-      group.current.rotation.x,
-      -pointer.y * 0.045,
-      0.035
-    );
-  });
-
-  return (
-    <group ref={group}>
-      <Line
-        points={outline}
-        color={WHITE}
-        lineWidth={1.25}
-        transparent
-        opacity={0.42}
-      />
-
-      {hairStrands.map((strand, index) => (
-        <Line
-          key={index}
-          points={strand}
-          color={index === 1 ? PINK : SOFT_PINK}
-          lineWidth={0.75}
-          transparent
-          opacity={0.18}
-        />
-      ))}
-    </group>
-  );
-}
 
 /* =========================================================
    QBG CORE

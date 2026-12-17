@@ -29,7 +29,7 @@ export default function AppointmentTexts() {
             src={appointmentTextsImage}
             alt="BlendIQ’s appointment text editor on a phone, with pink variables and a green SMS preview."
             sizes="(min-width: 544px) 544px, 100vw"
-            className="h-auto w-[calc(100%+2.5rem)] max-w-[34rem] justify-self-center sm:w-full lg:order-first lg:w-[calc(100%+4rem)]"
+            className="h-auto w-full max-w-[34rem] justify-self-center lg:order-first"
           />
         </div>
       </div>

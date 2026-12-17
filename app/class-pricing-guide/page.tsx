@@ -14,8 +14,8 @@ export const metadata = createPageMetadata({
 const virtualClasses = [
   {
     title: "Virtual Class",
-    price: "$50/Hr",
-    description: "A live virtual class designed to educate, inspire, and introduce modern techniques in a lower-commitment virtual format.",
+    price: "$50/hr",
+    description: "A live class on Zoom where your team can learn new techniques and ask questions as you go.",
     details: [
       "Unlimited seats for your whole team",
       "Great for students, apprentices, and licensed professionals",
@@ -28,8 +28,8 @@ const virtualClasses = [
 const privateTrainings = [
   {
     title: "In-Person Class",
-    price: "+ $100/Hr",
-    description: "A private, customizable in-salon education for schools, salons, or apprentices wanting a hands-in focused workshop.",
+    price: "+ $100/hr",
+    description: "A private, hands-on workshop tailored to your school, salon, or apprenticeship program.",
     details: [
       "Great for students, apprentices, and licensed professionals",
       "Learner-centered education tailored to your team’s needs",
@@ -103,10 +103,11 @@ function PriceCard({
     <div
       data-reveal
       style={{ "--reveal-delay": `${index * 100}ms` } as React.CSSProperties}
+      data-snow="card"
       className="flex h-full flex-col rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow hover:shadow-xl hover:shadow-primary/5 sm:p-8"
     >
-      <div className="flex flex-row items-start justify-between gap-4">
-        <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-center">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
+        <div className="flex flex-col items-start gap-2">
           <h3 className="text-2xl font-bold">
             {title}
           </h3>
@@ -117,7 +118,7 @@ function PriceCard({
           )}
         </div>
 
-        <div className="shrink-0 rounded-2xl border border-primary/15 bg-primary/8 px-4 py-3 text-right">
+        <div className="shrink-0 rounded-2xl border border-primary/15 bg-primary/8 px-4 py-3 sm:text-right">
           {!isVirtual && (
             <p className="text-xs uppercase text-muted-foreground">
               Travel & Materials
@@ -188,10 +189,10 @@ export default function PricingPage() {
 
             <div className="qbg-rise mt-8 flex flex-col gap-3 [--rise-delay:240ms] sm:flex-row">
               <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/25">
-                <Link href="/#book-a-class">Request a Class <ArrowRight /></Link>
+                <Link href="/#book-a-class">Request a class <ArrowRight /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full">
-                <Link href="/#focus-points">View Classes</Link>
+                <Link href="/#focus-points">Explore classes</Link>
               </Button>
             </div>
           </div>
@@ -228,7 +229,7 @@ export default function PricingPage() {
           />
 
           <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-            <div data-reveal className="rounded-3xl border border-border bg-card p-8 shadow-sm">
+            <div data-snow="card" data-reveal className="rounded-3xl border border-border bg-card p-8 shadow-sm">
               <div className="flex items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary"><Car className="size-5" /></span>
                 <h3 className="text-2xl font-bold">Travel Structure</h3>
@@ -266,7 +267,7 @@ export default function PricingPage() {
               </div>
             </div>
 
-            <div data-reveal className="rounded-3xl border border-primary/20 bg-primary/6 p-8 [--reveal-delay:100ms]">
+            <div data-snow="card" data-reveal className="rounded-3xl border border-primary/20 bg-primary/6 p-8 [--reveal-delay:100ms]">
               <div className="flex items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plane className="size-5" /></span>
                 <p className="qbg-eyebrow">
@@ -305,6 +306,7 @@ export default function PricingPage() {
                 key={faq.question}
                 data-reveal
                 style={{ "--reveal-delay": `${(index % 2) * 100}ms` } as React.CSSProperties}
+                data-snow="card"
                 className="rounded-3xl border border-border bg-card p-8 shadow-sm"
               >
                 <h3 className="text-lg font-bold">{faq.question}</h3>
@@ -319,7 +321,7 @@ export default function PricingPage() {
 
       <section className="pb-24">
         <div className="qbg-container max-w-6xl">
-          <div data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-6 py-16 text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
+          <div data-snow="card" data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-6 py-16 text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
             <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 size-96 rounded-full bg-primary/25 blur-3xl" />
             <div className="max-w-3xl">
               <p className="text-sm font-bold uppercase tracking-[0.24em] text-primary">
@@ -336,10 +338,10 @@ export default function PricingPage() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/30">
-                <Link href="/#book-a-class">Book A Class <ArrowRight /></Link>
+                <Link href="/#book-a-class">Book a class <ArrowRight /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full">
-                <Link href="/contact">Contact Us</Link>
+                <Link href="/contact">Contact us</Link>
               </Button>
             </div>
           </div>

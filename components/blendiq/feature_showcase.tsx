@@ -18,25 +18,31 @@ const features = [
   {
     title: "Online Booking",
     icon: CalendarCheck,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/OnlineBooking_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/OnlineBooking_Render_Web.png",
     pages: [
       {
         title: "A smoother way for clients to book",
-        description: "Let clients request appointments online through a clean, simple booking experience customized for your brand down to the link.",
+        description:
+          "Let clients request appointments online through a clean, simple booking experience customized for your brand down to the link.",
         bullets: ["No client account required to book", "Simple Service Selection", "SMS Confirmations"],
       },
       {
         title: "Built for busy stylists",
-        description:
-          "Keep booking organized without needing to go back and forth through messages all day.",
-        bullets: ["Simple website and service setup", "Maintain availability and review requests", "Custom booking link"],
+        description: "Keep booking organized without needing to go back and forth through messages all day.",
+        bullets: [
+          "Simple website and service setup",
+          "Maintain availability and review requests",
+          "Custom booking link",
+        ],
       },
     ],
   },
   {
     title: "Client Vault",
     icon: ContactRound,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/ClientVault_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/ClientVault_Render_Web.png",
     pages: [
       {
         title: "Every client detail in one place",
@@ -55,7 +61,8 @@ const features = [
   {
     title: "Appointment Book",
     icon: CalendarDays,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/AppointmentBook_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/AppointmentBook_Render_Web.png",
     pages: [
       {
         title: "Your schedule, simplified",
@@ -68,7 +75,8 @@ const features = [
   {
     title: "Finance Tracker",
     icon: DollarSign,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/FinanceTracker_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/FinanceTracker_Render_Web.png",
     pages: [
       {
         title: "Know your numbers",
@@ -87,7 +95,8 @@ const features = [
   {
     title: "Backbar Butler",
     icon: ShelvingUnit,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/BackbarButler_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/BackbarButler_Render_Web.png",
     pages: [
       {
         title: "Smarter backbar tracking",
@@ -100,7 +109,8 @@ const features = [
   {
     title: "Level Calculator",
     icon: Calculator,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/LevelCalculator_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/LevelCalculator_Render_Web.png",
     pages: [
       {
         title: "Color support at your fingertips",
@@ -113,7 +123,8 @@ const features = [
   {
     title: "Formula Selector",
     icon: WandSparkles,
-    imageSrc: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/FormulaSelector_Render_Web.png",
+    imageSrc:
+      "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/blendiq/FormulaSelector_Render_Web.png",
     pages: [
       {
         title: "Choose formulas faster",
@@ -147,22 +158,22 @@ export default function FeatureShowcaseCard() {
   };
 
   const goPreviousPage = () => {
-    setActivePageIndex((current) =>
-      current === 0 ? activeFeature.pages.length - 1 : current - 1
-    );
+    setActivePageIndex((current) => (current === 0 ? activeFeature.pages.length - 1 : current - 1));
   };
 
   const goNextPage = () => {
-    setActivePageIndex((current) =>
-      current === activeFeature.pages.length - 1 ? 0 : current + 1
-    );
+    setActivePageIndex((current) => (current === activeFeature.pages.length - 1 ? 0 : current + 1));
   };
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="overflow-hidden rounded-[2rem] border border-border bg-card text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
+      <div data-snow="card" className="overflow-hidden rounded-[2rem] border border-border bg-card text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
         <div className="border-b border-border bg-muted/50 p-3">
-          <div className="flex gap-2 overflow-x-auto p-1" role="group" aria-label="BlendIQ features">
+          <div
+            className="flex gap-2 overflow-x-auto p-1 sm:flex-wrap sm:justify-center"
+            role="group"
+            aria-label="BlendIQ features"
+          >
             {features.map((feature, index) => {
               const FeatureIcon = feature.icon;
               const isActive = activeFeatureIndex === index;
@@ -186,22 +197,26 @@ export default function FeatureShowcaseCard() {
           </div>
         </div>
 
-        <div className="grid gap-8 p-6 md:grid-cols-[0.6fr_1fr] md:p-8">
+        <div className="grid grid-cols-1 gap-5 p-3 sm:p-6 md:grid-cols-[0.6fr_1fr] md:p-8">
           <div className="flex justify-center">
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[1.8rem] bg-muted">
-                <div aria-hidden="true" className="absolute inset-x-8 bottom-0 h-1/2 rounded-full bg-primary/15 blur-3xl" />
-                <Image
-                    key={activeFeature.imageSrc}
-                    src={activeFeature.imageSrc}
-                    alt={`${activeFeature.title} app screen`}
-                    width={420}
-                    height={840}
-                    className="relative h-auto w-[50%] animate-in fade-in zoom-in-95 duration-500 md:w-[80%]"
-                />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-8 bottom-0 h-1/2 rounded-full bg-primary/15 blur-3xl"
+              />
+              <Image
+                key={activeFeature.imageSrc}
+                src={activeFeature.imageSrc}
+                alt={`${activeFeature.title} app screen`}
+                width={420}
+                height={840}
+                sizes="(min-width:768px) 280px, 45vw"
+                className="relative h-auto w-[50%] animate-in fade-in zoom-in-95 duration-500 md:w-[80%]"
+              />
             </div>
           </div>
 
-          <div className="flex flex-col rounded-[1.5rem] border border-border bg-muted/40 p-5">
+          <div className="flex min-w-0 flex-col rounded-[1.5rem] border border-border bg-muted/40 p-3 sm:p-5">
             <div className="mb-4 flex items-center gap-3 justify-center">
               <div className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
                 <ActiveIcon className="size-5" />
@@ -219,16 +234,12 @@ export default function FeatureShowcaseCard() {
 
             <div
               key={`${activeFeatureIndex}-${activePageIndex}`}
-              className="min-h-65 rounded-[1.25rem] bg-background p-6 text-foreground shadow-sm ring-1 ring-border animate-in fade-in slide-in-from-bottom-2 duration-300"
+              className="min-h-65 rounded-[1.25rem] bg-background p-3 sm:p-6 text-foreground shadow-sm ring-1 ring-border animate-in fade-in slide-in-from-bottom-2 duration-300"
               aria-live="polite"
             >
-              <h3 className="text-2xl font-bold tracking-tight">
-                {activePage.title}
-              </h3>
+              <h3 className="text-2xl font-bold tracking-tight">{activePage.title}</h3>
 
-              <p className="mt-4 text-sm leading-7 text-muted-foreground">
-                {activePage.description}
-              </p>
+              <p className="mt-4 text-sm leading-7 text-muted-foreground">{activePage.description}</p>
 
               <div className="mt-6 grid gap-3">
                 {activePage.bullets.map((bullet) => (
@@ -243,22 +254,19 @@ export default function FeatureShowcaseCard() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between">
-              <div className="flex gap-2">
-                {activeFeature.pages.map((_, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => setActivePageIndex(index)}
-                    className={`h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                      activePageIndex === index
-                        ? "w-6 bg-primary"
-                        : "w-2.5 bg-foreground/45 hover:bg-foreground/65"
-                    }`}
-                    aria-label={`Go to ${activeFeature.title} page ${index + 1}`}
-                    aria-current={activePageIndex === index ? "true" : undefined}
-                  />
-                ))}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex">
+                {hasMultiplePages &&
+                  activeFeature.pages.map((_, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => setActivePageIndex(index)}
+                      className={`grid size-8 place-items-center rounded-full after:h-2.5 after:rounded-full after:transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${activePageIndex === index ? "after:w-6 after:bg-primary" : "after:w-2.5 after:bg-foreground/45 hover:after:bg-foreground/65"}`}
+                      aria-label={`Go to ${activeFeature.title} page ${index + 1}`}
+                      aria-current={activePageIndex === index ? "true" : undefined}
+                    />
+                  ))}
               </div>
 
               {hasMultiplePages && (

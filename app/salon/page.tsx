@@ -23,7 +23,7 @@ export default function SalonPage() {
       <section className="relative isolate overflow-hidden">
         <div aria-hidden="true" className="qbg-glow pointer-events-none absolute inset-0 -z-10" />
         <div aria-hidden="true" className="qbg-dots pointer-events-none absolute inset-0 -z-10 opacity-60" />
-        <div className="qbg-container grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-24">
+        <div className="qbg-container grid grid-cols-1 items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-24">
           <div>
             <p className="qbg-rise inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
               <Scissors aria-hidden="true" className="size-4" />
@@ -53,10 +53,10 @@ export default function SalonPage() {
             </div>
           </div>
 
-          <div className="qbg-rise relative overflow-hidden rounded-3xl border border-border bg-card/85 p-7 shadow-xl shadow-primary/5 backdrop-blur [--rise-delay:240ms] sm:p-10">
+          <div data-snow="card" className="qbg-rise relative overflow-hidden rounded-3xl border border-border bg-card/85 p-5 shadow-xl shadow-primary/5 backdrop-blur [--rise-delay:240ms] sm:p-10">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r from-primary via-pink-400 to-primary" />
             <div className="flex items-center gap-4 border-b border-border pb-7">
-              <Image src="/icon0.svg" alt="" width={64} height={64} className="size-14 object-contain dark:hidden" />
+              <Image src="/icon1.png" alt="" width={64} height={64} className="size-14 object-contain dark:hidden" />
               <Image src="/QBG_Logo_White.png" alt="" width={64} height={64} className="hidden size-14 object-contain dark:block" />
               <div>
                 <p className="text-lg font-bold tracking-tight">Quantum Beauty Group</p>
@@ -83,7 +83,7 @@ export default function SalonPage() {
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
               />
-              <Button asChild size="lg" variant="outline" className="mt-4 w-full rounded-full">
+              <Button asChild size="lg" variant="outline" className="mt-4 w-full rounded-full px-2 text-sm sm:text-base">
                 <a href={mapsUrl} target="_blank" rel="noreferrer">
                   <MapPin aria-hidden="true" /> View on Google Maps
                 </a>

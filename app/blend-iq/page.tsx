@@ -1,3 +1,4 @@
+import { PRO_MONTHLY_PRICE } from "@/lib/plan";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Smartphone } from "lucide-react";
@@ -29,7 +30,7 @@ export default function BlendIqPage() {
               Now accepting beta applications
             </Badge>
             <p className="qbg-gradient-text qbg-rise mt-6 text-6xl font-black tracking-[-0.07em] [--rise-delay:80ms] sm:text-8xl">
-              BLEND IQ
+              BlendIQ
             </p>
             <h1 className="qbg-rise mx-auto mt-6 max-w-4xl text-balance px-5 text-4xl font-bold tracking-tight [--rise-delay:160ms] sm:text-6xl">
               The business side of beauty, finally simplified
@@ -99,13 +100,13 @@ export default function BlendIqPage() {
 
       <section className="qbg-section border-t border-border">
         <div className="qbg-container">
-          <div data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-6 py-16 text-center text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
+          <div data-snow="card" data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-4 py-12 text-center text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
             <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-[48rem] max-w-[160%] -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary/25 blur-3xl" />
             <p className="text-sm font-bold uppercase tracking-[0.22em] text-primary">
               BlendIQ Pro
             </p>
             <h2 className="mt-4 text-5xl font-bold tracking-tight sm:text-6xl">
-              $18.99 <span className="text-xl font-normal tracking-normal text-muted-foreground">/ month</span>
+              {PRO_MONTHLY_PRICE} <span className="text-xl font-normal tracking-normal text-muted-foreground">/ month</span>
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
               All core tools, unlimited storage, and unlimited SMS notifications in one straightforward membership.
@@ -123,7 +124,7 @@ export default function BlendIqPage() {
                 </span>
               )}
             </div>
-            <Button asChild size="lg" className="mt-10 rounded-full shadow-lg shadow-primary/30">
+            <Button asChild size="lg" className="mt-10 rounded-full px-4 text-sm sm:px-6 sm:text-base shadow-lg shadow-primary/30">
               <Link href="/blend-iq/get-beta-access">
                 Apply for beta access
                 <ArrowRight

@@ -1,3 +1,4 @@
+import { focusAreas } from "@/components/marketing/focus-areas";
 import FocusAreaPage from "@/components/marketing/focus-area-page";
 import { createPageMetadata } from "@/lib/seo";
 
@@ -8,13 +9,6 @@ export const metadata = createPageMetadata({
   path: "/apprenticeships",
 });
 
-export default function Apprenticeships() {
-  return (
-    <FocusAreaPage
-      title="Beauty Apprenticeships"
-      description="We connect hands-on salon experience with structured, intentional education. Apprenticeships offer future professionals the opportunity to learn in a real environment, supported by strong mentorship and consistent education."
-      image="https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/focus-points/beauty_apprenticeship_icon1.png"
-      topics={["State Board Prep", "Stylist Resources", "Professional Development", "Hands-On Training"]}
-    />
-  );
+export default function Page() {
+  return <FocusAreaPage {...focusAreas["apprenticeships"]} />;
 }

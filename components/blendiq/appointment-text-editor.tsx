@@ -153,7 +153,7 @@ export default function AppointmentTextEditor() {
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
+    <div data-snow="card" className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl shadow-black/5 dark:shadow-black/40">
       <div className="flex items-center gap-3 border-b border-border bg-muted/50 px-4 py-3.5 sm:px-6">
         {openType ? (
           <button

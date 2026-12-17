@@ -152,7 +152,7 @@ export default function ServicesPage() {
           </div>
 
           <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            <article data-reveal className="rounded-4xl border border-border bg-card p-7 shadow-sm sm:p-9">
+            <article data-snow="card" data-reveal className="rounded-4xl border border-border bg-card p-7 shadow-sm sm:p-9">
               <div className="flex items-start justify-between gap-5">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
@@ -190,12 +190,12 @@ export default function ServicesPage() {
               </ul>
               <Button asChild variant="outline" className="mt-9 rounded-full">
                 <Link href="/#book-a-class">
-                  Explore custom classes <ArrowRight />
+                  Book a class <ArrowRight />
                 </Link>
               </Button>
             </article>
 
-            <article data-reveal className="relative overflow-hidden rounded-4xl border border-border bg-card p-7 text-card-foreground shadow-sm [--reveal-delay:120ms] sm:p-9">
+            <article data-snow="card" data-reveal className="relative overflow-hidden rounded-4xl border border-border bg-card p-7 text-card-foreground shadow-sm [--reveal-delay:120ms] sm:p-9">
               <div className="relative">
                 <div className="-mx-7 -mt-7 mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-orange-100 px-7 py-3 text-orange-950 sm:-mx-9 sm:-mt-9 sm:mb-9 sm:px-9 dark:bg-orange-300">
                   <span className="text-xs font-bold uppercase tracking-[0.2em]">
@@ -307,13 +307,13 @@ export default function ServicesPage() {
               className="absolute -right-12 -top-24 size-72 rounded-full border-[3rem] border-white/10"
             />
             <div className="relative max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary-foreground/75">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary-foreground">
                 Let’s build what’s next
               </p>
               <h2 className="mt-4 text-3xl font-bold tracking-[-0.035em] sm:text-4xl">
                 Looking for education that fits your learners?
               </h2>
-              <p className="mt-4 leading-7 text-primary-foreground/80">
+              <p className="mt-4 leading-7 text-primary-foreground">
                 Tell us about your class, team, school, or program. We’ll help
                 you find the right place to begin.
               </p>
@@ -322,10 +322,10 @@ export default function ServicesPage() {
               asChild
               size="lg"
               variant="secondary"
-              className="relative mt-8 shrink-0 rounded-full lg:mt-0"
+              className="relative mt-8 shrink-0 rounded-full px-3 text-sm sm:px-6 sm:text-base lg:mt-0"
             >
               <Link href="/contact">
-                Start a conversation <ArrowRight />
+                Contact us <ArrowRight />
               </Link>
             </Button>
           </div>

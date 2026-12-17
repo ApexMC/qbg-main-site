@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { christmasThemeScript } from "@/lib/christmas-theme";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico" },
-      { url: "/icon0.svg", type: "image/svg+xml" },
+      { url: "/icon1.png", type: "image/png", sizes:"96x96" },
     ],
   },
   manifest: "/manifest.json",
@@ -85,6 +86,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
   return (
     <html lang="en-US" suppressHydrationWarning data-scroll-behavior="smooth">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: christmasThemeScript }} />
+      </head>
       <body>
         <script
           type="application/ld+json"
@@ -92,13 +96,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             __html: JSON.stringify(organizationSchema).replace(/</g, "\\u003c"),
           }}
         />
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider>
           <TooltipProvider>
             <a href="#main-content" className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg transition-transform focus:translate-y-0">
               Skip to content
             </a>
             <Navigation />
-            <div id="main-content">{children}</div>
+            <div id="main-content" tabIndex={-1} className="outline-none">{children}</div>
             <Footer />
           </TooltipProvider>
           <SmoothScroll />
