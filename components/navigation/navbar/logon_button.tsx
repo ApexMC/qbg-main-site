@@ -1,10 +1,14 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+
 const LogonButton = () => {
   return (
-    <a
-      href="/sign-in"
-      className="h-12 max-h-10 rounded-lg bg-zinc-900 dark:bg-white font-bold text-white dark:text-black px-5 flex items-center justify-center">
-      Sign In
-    </a>
+    <Button
+      asChild
+      className="rounded-full bg-foreground px-3 sm:px-5 font-semibold text-background hover:bg-foreground/85"
+    >
+      <Link href="/sign-in">Sign in</Link>
+    </Button>
   );
 };
 

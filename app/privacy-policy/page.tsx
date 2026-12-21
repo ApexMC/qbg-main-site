@@ -19,7 +19,7 @@ export default function PrivacyPolicy() {
         </p>
         <Card className="bg-card/90 shadow-sm">
             <CardContent className="p-6 sm:p-10">
-                <article className="prose prose-zinc max-w-none space-y-4 text-left leading-7 text-muted-foreground [&_h2]:pt-6 [&_h2]:text-left [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-foreground [&_h3]:pt-4 [&_h3]:text-left [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:ml-5">
+                <article className="wrap-anywhere text-base space-y-4 text-left leading-7 text-muted-foreground [&_h2]:pt-6 [&_h2]:text-left [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-foreground [&_h3]:pt-4 [&_h3]:text-left [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:ml-5">
                     <p>
                         Quantum Beauty Group (“we,” “us,” or “our”) respects your privacy and is
                         committed to protecting the personal information you share with us
@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
                     <h3 className="mt-12 text-2xl font-bold text-center">
                         a. Information you provide directly
                     </h3>
-                    <ul className="mt-3">
+                    <ul className="list-disc mt-3">
                         <li>• Name</li>
                         <li>• Email address</li>
                         <li>• Phone number</li>
@@ -79,7 +79,7 @@ export default function PrivacyPolicy() {
                     <h3 className="mt-12 text-2xl font-bold text-center">
                         d. Automatically collected information
                     </h3>
-                    <ul className="mt-3">
+                    <ul className="list-disc mt-3">
                         <li>• IP address</li>
                         <li>• Browser type and device information</li>
                         <li>• Operating system</li>
@@ -105,7 +105,7 @@ export default function PrivacyPolicy() {
                     <p className="mt-3 mb-2 text-center">
                         We may collect personal information:
                     </p>
-                    <ul className="mt-3">
+                    <ul className="list-disc mt-3">
                         <li>• Directly from you</li>
                         <li>• Use of the BlendIQ app</li>
                         <li>• Automatically from your browser or device</li>
@@ -120,7 +120,7 @@ export default function PrivacyPolicy() {
                     <p className="mt-3 mb-2 text-center">
                         We may use personal information to:
                     </p>
-                    <ul className="mb-2">
+                    <ul className="list-disc mb-2">
                         <li>• Provide, operate, and improve our website, services, and offerings</li>
                         <li>• Create and manage user accounts</li>
                         <li>• Process purchases, subscriptions, invoices, and payments</li>
@@ -155,7 +155,7 @@ export default function PrivacyPolicy() {
                     <p className="mt-3 mb-2 text-center">
                         We may share personal information with:
                     </p>
-                    <ul className="mt-3">
+                    <ul className="list-disc mt-3">
                         <li>• Service providers that help us run our website and business</li>
                         <li>• Payment processors</li>
                         <li>• Hosting and infrastructure providers</li>
@@ -181,7 +181,7 @@ export default function PrivacyPolicy() {
                         website and business. Depending on the features enabled on our site,
                         these providers may include:
                     </p>
-                    <ul className="mt-3">
+                    <ul className="list-disc mt-3">
                         <li>• 
                         Payment processors for billing, invoices,
                         subscriptions, and fraud prevention.
@@ -234,7 +234,7 @@ export default function PrivacyPolicy() {
                     <h2 className="mt-6 text-3xl font-bold text-center">
                         9. Your Choices
                     </h2>
-                    <ul className="mt-3">
+                    <ul className="list-disc mt-3">
                         <li>• You may opt out of marketing emails by using the unsubscribe link</li>
                         <li>• You may request updates or corrections to your information</li>
                         <li>• You may request deletion of your information, subject to legal exceptions</li>
@@ -263,7 +263,7 @@ export default function PrivacyPolicy() {
 
                     <p>
                         To exercise applicable privacy rights, contact us at{" "}
-                        <a className="text-primary hover:underline" href="mailto:support@quantumbeautygroup.com">support@quantumbeautygroup.com</a>.
+                        <a className="text-primary underline underline-offset-4" href="mailto:support@quantumbeautygroup.com">support@quantumbeautygroup.com</a>.
                     </p>
 
                     <h2 className="mt-6 text-3xl font-bold text-center">
@@ -310,7 +310,7 @@ export default function PrivacyPolicy() {
                     <p>
                         <strong>Quantum Beauty Group</strong>
                         <br />
-                        <a className="text-primary hover:underline" href="mailto:support@quantumbeautygroup.com">support@quantumbeautygroup.com</a>
+                        <a className="text-primary underline underline-offset-4" href="mailto:support@quantumbeautygroup.com">support@quantumbeautygroup.com</a>
                     </p>
                 </article>
             </CardContent>

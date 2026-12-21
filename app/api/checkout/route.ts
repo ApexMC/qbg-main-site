@@ -1,6 +1,8 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
-import createServerClient from "@/app/supabase/server";
+import { PRO_LOOKUP_KEY, PRO_MONTHLY_CENTS } from "@/lib/plan";
+import { getBillingAccount } from "@/lib/billing";
+import { SITE_URL } from "@/lib/seo";
 
 const getStripe = () => {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error("Stripe is not configured.");
@@ -9,37 +11,43 @@ const getStripe = () => {
 
 export async function POST(req: Request) {
   try {
-    const authClient = await createServerClient();
-    const { data: { user }, error: authError } = await authClient.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Please sign in to subscribe." }, { status: 401 });
-    const { lookupKey } = await req.json();
-
-    if (!lookupKey) {
+    const account = await getBillingAccount();
+    if (!account) return NextResponse.json({ error: "Please sign in to subscribe." }, { status: 401 });
+    const body = await req.json().catch(() => null);
+    if (body?.lookupKey !== PRO_LOOKUP_KEY) {
+      return NextResponse.json({ error: "Invalid subscription plan." }, { status: 400 });
+    }
+    if (account.hasSubscription) {
       return NextResponse.json(
-        { error: "Missing lookupKey" },
-        { status: 400 }
+        { error: "You already have a subscription. Manage it from your account." },
+        { status: 409 },
       );
     }
-
     const stripe = getStripe();
     const prices = await stripe.prices.list({
-      lookup_keys: [lookupKey],
-      expand: ["data.product"],
+      lookup_keys: [PRO_LOOKUP_KEY],
+      active: true,
+      type: "recurring",
+      limit: 1,
     });
 
     const price = prices.data[0];
 
-    if (!price) {
-      return NextResponse.json(
-        { error: "No Stripe price found for that lookup key" },
-        { status: 404 }
-      );
+    if (
+      !price ||
+      price.recurring?.interval !== "month" ||
+      price.recurring.interval_count !== 1 ||
+      price.currency !== "usd" ||
+      price.unit_amount !== PRO_MONTHLY_CENTS
+    ) {
+      return NextResponse.json({ error: "This plan is temporarily unavailable." }, { status: 503 });
     }
 
-    const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+    const origin = SITE_URL;
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
-      client_reference_id: user.id,
+      client_reference_id: account.user.id,
+      ...(account.customerId ? { customer: account.customerId } : { customer_email: account.user.email }),
       line_items: [
         {
           price: price.id,
@@ -50,12 +58,6 @@ export async function POST(req: Request) {
       cancel_url: `${origin}/blend-iq/go-pro`,
       billing_address_collection: "required",
       phone_number_collection: { enabled: true },
-      custom_text: {
-        submit: {
-          message: "You’ll get immediate access after checkout.",
-        },
-      },
-
       branding_settings: {
         background_color: "#fff4f6",
         button_color: "#111111",
@@ -64,26 +66,15 @@ export async function POST(req: Request) {
         font_family: "default",
         logo: {
           type: "url",
-          url: `${origin}/icon0.svg`,
-        },
-      },
-
-      subscription_data: {
-        trial_settings: {
-          end_behavior: {
-            missing_payment_method: "cancel",
-          },
+          url: `${origin}/apple-icon.png`,
         },
       },
     });
 
-    return NextResponse.json({ url: session.url });
-  } catch (error) {
-    console.error("Stripe error:", error);
+    return NextResponse.json({ url: session.url }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    console.error("Stripe checkout creation failed.");
 
-    return NextResponse.json(
-      { error: "Unable to create checkout session" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Unable to create checkout session" }, { status: 500 });
   }
 }

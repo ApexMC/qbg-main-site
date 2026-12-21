@@ -1,125 +1,115 @@
 import Stripe from "stripe";
-import { headers } from "next/headers";
-import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-
-function getServices() {
-  const stripeKey = process.env.STRIPE_SECRET_KEY;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!stripeKey || !supabaseUrl || !serviceKey) throw new Error("Webhook services are not configured.");
-  return { stripe: new Stripe(stripeKey), supabase: createClient(supabaseUrl, serviceKey) };
-}
+import { PRO_LOOKUP_KEY } from "@/lib/plan";
 
 export async function POST(req: Request) {
-  const { stripe, supabase } = getServices();
-  const body = await req.text();
-  const signature = (await headers()).get("stripe-signature");
-
-  if (!signature) {
-    return new NextResponse("Missing stripe-signature", { status: 400 });
+  const signature = req.headers.get("stripe-signature");
+  if (!signature) return new Response("Missing stripe-signature", { status: 400 });
+  const { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } =
+    process.env;
+  if (
+    !STRIPE_SECRET_KEY ||
+    !STRIPE_WEBHOOK_SECRET ||
+    !NEXT_PUBLIC_SUPABASE_URL ||
+    !SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    return new Response("Webhook unavailable", { status: 503 });
   }
 
+  const stripe = new Stripe(STRIPE_SECRET_KEY);
   let event: Stripe.Event;
-
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      signature,
-      process.env.STRIPE_WEBHOOK_SECRET ?? ""
-    );
-  } catch (err) {
-    console.error("Webhook signature verification failed:", err);
-    return new NextResponse("Invalid signature", { status: 400 });
+    event = stripe.webhooks.constructEvent(await req.text(), signature, STRIPE_WEBHOOK_SECRET);
+  } catch {
+    return new Response("Invalid signature", { status: 400 });
   }
 
+  const received = () => Response.json({ received: true });
+  const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   try {
-    switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object as Stripe.Checkout.Session;
-
-        if (session.mode !== "subscription") break;
-
-        const userId = session.client_reference_id;
-        const subscriptionId =
-          typeof session.subscription === "string"
-            ? session.subscription
-            : session.subscription?.id;
-
-        const customerId =
-          typeof session.customer === "string"
-            ? session.customer
-            : session.customer?.id;
-
-        if (!userId || !subscriptionId) {
-          console.error("Missing userId or subscriptionId on completed session");
-          break;
-        }
-
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-          expand: ['items.data.price'],
-        });
-
-        const item = subscription.items.data[0];
-
-        const { error } = await supabase
-          .from("subscriptions")
-          .upsert(
-            {
-              user_id: userId,
-              stripe_customer_id: customerId ?? null,
-              stripe_subscription_id: subscription.id,
-              stripe_price_id: item?.price?.id ?? null,
-              status: subscription.status,
-              current_period_end: item?.current_period_end
-                ? new Date(item.current_period_end * 1000).toISOString()
-                : null,
-            },
-            {
-              onConflict: "stripe_subscription_id",
-            }
-          );
-
-        if (error) {
-          console.error("Supabase upsert error:", error);
-          return new NextResponse("Database error", { status: 500 });
-        }
-
-        break;
-      }
-
-      case "customer.subscription.updated":
-      case "customer.subscription.deleted": {
-        const subscription = event.data.object as Stripe.Subscription;
-
-        const item = subscription.items.data[0];
-
-        const { error } = await supabase
-          .from("subscriptions")
-          .update({
-            status: subscription.status,
-            stripe_price_id: item?.price?.id ?? null,
-            current_period_end: item?.current_period_end
-              ? new Date(item.current_period_end * 1000).toISOString()
-              : null,
-          })
-          .eq("stripe_subscription_id", subscription.id);
-
-        if (error) {
-          console.error("Supabase update error:", error);
-          return new NextResponse("Database error", { status: 500 });
-        }
-
-        break;
-      }
-
-      default:
-        break;
+    if (event.type === "invoice.paid") {
+      const invoice = event.data.object;
+      // Older Stripe endpoints put subscription_details directly on the invoice.
+      const legacy = invoice as Stripe.Invoice & { subscription_details?: Stripe.Invoice.Parent.SubscriptionDetails };
+      const details = invoice.parent?.subscription_details ?? legacy.subscription_details;
+      const accountId = details?.metadata?.qbg_salon_account;
+      if (!accountId || invoice.amount_paid === 0) return received();
+      const customer = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+      const start = invoice.lines.data[0]?.period.start;
+      const paid = invoice.status_transitions.paid_at;
+      if (!customer || !start || !paid || invoice.currency !== "usd" || invoice.status !== "paid")
+        throw new Error("Invalid booth rent receipt.");
+      const { error } = await supabase.rpc("record_booth_invoice", {
+        account_id: accountId,
+        customer_id: customer,
+        invoice_id: invoice.id,
+        cents: invoice.amount_paid,
+        period_start: new Date(start * 1000).toISOString(),
+        paid_at: new Date(paid * 1000).toISOString(),
+      });
+      if (error) throw error;
+      return received();
+    }
+    let subscriptionId: string;
+    let userId: string | null = null;
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      if (session.mode !== "subscription" || !session.client_reference_id || !session.subscription)
+        return received();
+      userId = session.client_reference_id;
+      subscriptionId =
+        typeof session.subscription === "string" ? session.subscription : session.subscription.id;
+    } else if (
+      event.type === "customer.subscription.updated" ||
+      event.type === "customer.subscription.deleted"
+    ) {
+      subscriptionId = event.data.object.id;
+    } else {
+      return received();
     }
 
-    return NextResponse.json({ received: true });
-  } catch (error) {
-    console.error("Webhook handler error:", error);
-    return new NextResponse("Webhook error", { status: 500 });
+    // Stripe can deliver events out of order. Read current state before persisting.
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    if (subscription.metadata?.qbg_salon_account) return received();
+    const item = subscription.items.data[0];
+    const fields = {
+      status: subscription.status,
+      stripe_price_id: item?.price.id ?? null,
+      current_period_end: item?.current_period_end
+        ? new Date(item.current_period_end * 1000).toISOString()
+        : null,
+      updated_at: new Date().toISOString(),
+    };
+
+    // The shared schema uses user_id as the unique key for subscriptions.
+    if (userId) {
+      if (
+        item?.price.lookup_key !== PRO_LOOKUP_KEY ||
+        ["canceled", "incomplete_expired"].includes(subscription.status)
+      )
+        return received();
+      const { error } = await supabase.from("Subscriptions").upsert(
+        {
+          ...fields,
+          user_id: userId,
+          stripe_customer_id:
+            typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
+          stripe_subscription_id: subscription.id,
+        },
+        { onConflict: "user_id" },
+      );
+      if (error) throw error;
+    } else {
+      // An event for an old plan must never cancel a replacement plan.
+      const { error } = await supabase
+        .from("Subscriptions")
+        .update(fields)
+        .eq("stripe_subscription_id", subscription.id);
+      if (error) throw error;
+    }
+    return received();
+  } catch {
+    console.error("Subscription sync failed", event.id);
+    return new Response("Subscription sync failed", { status: 500 });
   }
 }

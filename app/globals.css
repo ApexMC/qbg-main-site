@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .christmas *));
+@custom-variant christmas (&:is(.christmas *));
 
 @theme inline {
   --color-background: var(--background);
@@ -21,6 +22,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  /* Match the phone render's SMS bubble with enough contrast for white text. */
+  --color-blendiq-sms: #1f8839;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -45,7 +49,7 @@
   --card-foreground: oklch(0.205 0.025 334);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.205 0.025 334);
-  --primary: oklch(0.56 0.235 351);
+  --primary: oklch(0.535 0.225 351);
   --primary-foreground: oklch(0.99 0.005 345);
   --secondary: oklch(0.945 0.03 343);
   --secondary-foreground: oklch(0.35 0.09 343);
@@ -53,9 +57,10 @@
   --muted-foreground: oklch(0.49 0.025 334);
   --accent: oklch(0.925 0.06 340);
   --accent-foreground: oklch(0.35 0.09 343);
-  --destructive: oklch(0.58 0.22 27);
+  --destructive: oklch(0.53 0.21 27);
+  --success: var(--color-emerald-700);
   --border: oklch(0.89 0.025 340);
-  --input: oklch(0.89 0.025 340);
+  --input: oklch(0.63 0.025 340);
   --ring: oklch(0.62 0.2 350);
   --chart-1: oklch(0.7 0.19 350);
   --chart-2: oklch(0.73 0.15 28);
@@ -65,25 +70,29 @@
   --radius: 0.875rem;
 }
 
-.dark {
-  --background: oklch(0.16 0.018 328);
-  --foreground: oklch(0.96 0.01 340);
-  --card: oklch(0.205 0.025 328);
-  --card-foreground: oklch(0.96 0.01 340);
-  --popover: oklch(0.205 0.025 328);
-  --popover-foreground: oklch(0.96 0.01 340);
-  --primary: oklch(0.7 0.2 350);
-  --primary-foreground: oklch(0.16 0.025 328);
-  --secondary: oklch(0.27 0.045 330);
-  --secondary-foreground: oklch(0.94 0.02 340);
-  --muted: oklch(0.245 0.025 330);
-  --muted-foreground: oklch(0.72 0.025 340);
-  --accent: oklch(0.3 0.07 340);
-  --accent-foreground: oklch(0.96 0.01 340);
+/* Dark mode: a neutral charcoal grey with a faint cool cast, so the brand pink
+   is the only real color on the page. Surfaces step up in lightness
+   (background → card → muted/secondary → popover) instead of getting darker. */
+.dark, .christmas {
+  --background: oklch(0.215 0.004 286);
+  --foreground: oklch(0.965 0.002 286);
+  --card: oklch(0.252 0.005 286);
+  --card-foreground: oklch(0.965 0.002 286);
+  --popover: oklch(0.27 0.005 286);
+  --popover-foreground: oklch(0.965 0.002 286);
+  --primary: oklch(0.72 0.19 352);
+  --primary-foreground: oklch(0.18 0.01 352);
+  --secondary: oklch(0.3 0.006 286);
+  --secondary-foreground: oklch(0.95 0.003 286);
+  --muted: oklch(0.285 0.006 286);
+  --muted-foreground: oklch(0.74 0.008 286);
+  --accent: oklch(0.31 0.007 286);
+  --accent-foreground: oklch(0.965 0.002 286);
   --destructive: oklch(0.7 0.19 22);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.7 0.18 350);
+  --success: var(--color-emerald-400);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 42%);
+  --ring: oklch(0.72 0.17 352);
   --chart-1: oklch(0.72 0.19 350);
   --chart-2: oklch(0.76 0.15 28);
   --chart-3: oklch(0.83 0.14 84);
@@ -91,18 +100,89 @@
   --chart-5: oklch(0.72 0.12 205);
 }
 
+.christmas {
+  color-scheme: dark;
+}
+
+@layer components {
+  .christmas .qbg-lights::after {
+    content: "";
+    position: absolute;
+    inset: calc(100% - 4px) 0 auto;
+    height: 36px;
+    pointer-events: none;
+    background: url("/christmas-lights.svg") repeat-x center top;
+    opacity: 0;
+    transition: opacity 250ms;
+  }
+}
+
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { @apply scroll-smooth font-sans; }
+  html {
+    @apply scroll-smooth font-sans;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+  }
   body { @apply min-h-screen bg-background text-foreground antialiased; }
+  :where(a, button, input, select, textarea, [tabindex]) { scroll-margin-top: 5.5rem; }
+  :where(a, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   ::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); }
 }
 
 @layer utilities {
   .qbg-container { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
-  .qbg-section { @apply py-20 sm:py-24 lg:py-28; }
+  .qbg-section { @apply py-12 sm:py-16 lg:py-20; }
   .qbg-eyebrow { @apply text-xs font-bold uppercase tracking-[0.24em] text-primary; }
-  .qbg-gradient-text { @apply bg-linear-to-r from-primary via-pink-400 to-amber-400 bg-clip-text text-transparent; }
+  .qbg-gradient-text { @apply bg-linear-to-r from-primary via-pink-600 to-amber-700 bg-clip-text text-transparent dark:via-pink-400 dark:to-amber-400; }
+  .qbg-pink-gradient-text { @apply bg-linear-to-r from-pink-600 to-pink-700 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-500; }
+
+  /* Soft brand-colored light behind hero areas. Purely decorative. */
+  .qbg-glow {
+    --glow-pink: 16%;
+    --glow-amber: 10%;
+    background:
+      radial-gradient(40rem 26rem at 85% 10%, color-mix(in oklab, var(--primary) var(--glow-pink), transparent), transparent 70%),
+      radial-gradient(30rem 22rem at 100% 70%, oklch(0.83 0.19 84 / var(--glow-amber)), transparent 70%);
+  }
+  :is(.dark, .christmas) .qbg-glow {
+    --glow-pink: 13%;
+    --glow-amber: 5%;
+  }
+
+  /* Faint dot grid that fades out toward the edges. */
+  .qbg-dots {
+    background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 75%);
+  }
+  .christmas .qbg-dots { display: none; }
+
+  /* Entrance animation for above-the-fold content. Delay with [--rise-delay:120ms]. */
+  .qbg-rise {
+    animation: qbg-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+}
+
+@keyframes qbg-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Scroll reveal: elements marked data-reveal fade up as they enter the viewport.
+   Hidden only once JS has set .js-reveal on <html> (see components/motion/scroll-reveal.tsx),
+   so content is always visible without JavaScript or with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .js-reveal [data-reveal] {
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .js-reveal [data-reveal]:not([data-revealed]):not(:focus-within) {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 
 @keyframes float {
@@ -117,6 +197,9 @@
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }

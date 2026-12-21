@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ArrowRight, Car, Check, Plane } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -11,8 +14,8 @@ export const metadata = createPageMetadata({
 const virtualClasses = [
   {
     title: "Virtual Class",
-    price: "$50/Hr",
-    description: "A live virtual class designed to educate, inspire, and introduce modern techniques in a lower-commitment virtual format.",
+    price: "$50/hr",
+    description: "A live class on Zoom where your team can learn new techniques and ask questions as you go.",
     details: [
       "Unlimited seats for your whole team",
       "Great for students, apprentices, and licensed professionals",
@@ -25,8 +28,8 @@ const virtualClasses = [
 const privateTrainings = [
   {
     title: "In-Person Class",
-    price: "+ $100/Hr",
-    description: "A private, customizable in-salon education for schools, salons, or apprentices wanting a hands-in focused workshop.",
+    price: "+ $100/hr",
+    description: "A private, hands-on workshop tailored to your school, salon, or apprenticeship program.",
     details: [
       "Great for students, apprentices, and licensed professionals",
       "Learner-centered education tailored to your team’s needs",
@@ -56,6 +59,7 @@ const faqs = [
   },
 ];
 
+
 function SectionHeading({
   eyebrow,
   title,
@@ -66,17 +70,13 @@ function SectionHeading({
   description?: string;
 }) {
   return (
-    <div className="max-w-3xl mx-auto text-center mb-12">
-      {eyebrow ? (
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-pink-500 mb-3">
-          {eyebrow}
-        </p>
-      ) : null}
-      <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+    <div data-reveal className="mx-auto mb-12 max-w-3xl text-center">
+      {eyebrow ? <p className="qbg-eyebrow mb-3">{eyebrow}</p> : null}
+      <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
         {title}
       </h2>
       {description ? (
-        <p className="mt-4 text-base md:text-lg text-zinc-600 dark:text-zinc-400">
+        <p className="mt-4 text-base text-muted-foreground md:text-lg">
           {description}
         </p>
       ) : null}
@@ -89,56 +89,55 @@ function PriceCard({
   price,
   description,
   details,
+  index,
 }: {
   title: string;
   price: string;
   description: string;
   details?: string[];
+  index: number;
 }) {
+  const isVirtual = title === "Virtual Class";
+
   return (
-    <div className="rounded-3xl border min-h-90 border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur p-6 shadow-sm">
-      <div className="flex items-center justify-center gap-6">
-        <div>
-            <div className="flex flex-row items-center justify-between gap-4">
-              <div className="flex flex-col lg:flex-row lg:items-center items-start gap-2">
-                  <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-                      {title}
-                  </h3>
-                  {title === "Virtual Class" ? (
-                      <div className="rounded-full bg-blue-600">
-                          <p className="text-xs font-bold uppercase text-white px-2 py-1">
-                              Zoom
-                          </p>
-                      </div>
-                  ) : (
-                      <div className="rounded-full bg-pink-700">
-                          <p className="text-xs font-bold uppercase text-white px-2 py-1">
-                              Consultation Required
-                          </p>
-                      </div>
-                  )}
-              </div>
-              
-              <div className="shrink-0 rounded-2xl bg-pink-50 dark:bg-zinc-800 px-4 py-3 text-right border border-pink-100 dark:border-zinc-700">
-                <p className="text-xs uppercase text-zinc-500 dark:text-zinc-400">
-                  {title === "Virtual Class" ? "" : "Travel & Materials"}
-                </p>
-                <p className="text-1xl md:text-2xl font-bold text-pink-600 dark:text-pink-400">
-                  {price}
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              {description}
+    <div
+      data-reveal
+      style={{ "--reveal-delay": `${index * 100}ms` } as React.CSSProperties}
+      data-snow="card"
+      className="flex h-full flex-col rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow hover:shadow-xl hover:shadow-primary/5 sm:p-8"
+    >
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
+        <div className="flex flex-col items-start gap-2">
+          <h3 className="text-2xl font-bold">
+            {title}
+          </h3>
+          {isVirtual ? (
+            <Badge className="border-transparent bg-blue-600 uppercase text-white">Zoom</Badge>
+          ) : (
+            <Badge className="uppercase">Consultation Required</Badge>
+          )}
+        </div>
+
+        <div className="shrink-0 rounded-2xl border border-primary/15 bg-primary/8 px-4 py-3 sm:text-right">
+          {!isVirtual && (
+            <p className="text-xs uppercase text-muted-foreground">
+              Travel & Materials
             </p>
+          )}
+          <p className="text-xl font-bold text-primary md:text-2xl">
+            {price}
+          </p>
         </div>
       </div>
+      <p className="mt-4 leading-relaxed text-muted-foreground">
+        {description}
+      </p>
 
       {details?.length ? (
-        <ul className="mt-6 space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
+        <ul className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
           {details.map((detail) => (
             <li key={detail} className="flex items-start gap-3">
-              <span className="mt-1 h-2 w-2 rounded-full bg-pink-500 shrink-0" />
+              <Check className="mt-0.5 size-4 shrink-0 text-primary" />
               <span>{detail}</span>
             </li>
           ))}
@@ -163,181 +162,188 @@ export default function PricingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-zinc-50 dark:bg-black text-zinc-900 dark:text-zinc-50">
+    <main className="min-h-screen">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c"),
         }}
       />
-      <section className="border-b border-zinc-200 dark:border-zinc-900">
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
+      <section className="relative isolate overflow-hidden border-b border-border">
+        <div aria-hidden="true" className="qbg-glow pointer-events-none absolute inset-0 -z-10" />
+        <div aria-hidden="true" className="qbg-dots pointer-events-none absolute inset-0 -z-10 opacity-60" />
+        <div className="qbg-container py-20 md:py-28">
           <div className="max-w-3xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-pink-500">
+            <p className="qbg-eyebrow qbg-rise">
               Education Pricing
             </p>
-            <h1 className="mt-4 text-4xl md:text-6xl font-bold tracking-tight">
+            <h1 className="qbg-rise mt-4 text-4xl font-bold tracking-[-0.04em] [--rise-delay:80ms] md:text-6xl">
               Professional beauty education,
-              <span className="block text-pink-500">priced with clarity.</span>
+              <span className="qbg-pink-gradient-text block pb-1">priced with clarity.</span>
             </h1>
-            <p className="mt-6 max-w-2xl text-base md:text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">
+            <p className="qbg-rise mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground [--rise-delay:160ms] md:text-lg">
               Explore virtual class pricing, private in-person class rates, and
               travel guidance for local, regional, and fly-in education
               experiences.
             </p>
 
-            <div className="mt-8 flex flex-col sm:flex-row gap-4">
-              <Link
-                href="/#book-a-class"
-                className="inline-flex items-center justify-center rounded-full bg-pink-500 px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90">
-                Request a Class
-              </Link>
-              <Link
-                href="/#focus-points"
-                className="inline-flex items-center justify-center rounded-full border border-zinc-300 dark:border-zinc-700 px-6 py-3 text-sm font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-900">
-                View Classes
-              </Link>
+            <div className="qbg-rise mt-8 flex flex-col gap-3 [--rise-delay:240ms] sm:flex-row">
+              <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/25">
+                <Link href="/#book-a-class">Request a class <ArrowRight /></Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-full">
+                <Link href="/#focus-points">Explore classes</Link>
+              </Button>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-8xl px-6 py-20 border-y border-zinc-200 dark:border-zinc-900 bg-white dark:bg-black">
-        <SectionHeading
-          eyebrow="Class Models"
-          title="Pricing Overview"
-          description="Built for teams and individuals alike looking for accessible, high-impact education."
-        />
-        <div className="grid justify-center items-center gap-12 lg:grid-cols-2">
-            {virtualClasses.map((item) => (
-                <PriceCard
+      <section className="qbg-section">
+        <div className="qbg-container">
+          <SectionHeading
+            eyebrow="Class Models"
+            title="Pricing Overview"
+            description="Built for teams and individuals alike looking for accessible, high-impact education."
+          />
+          <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2">
+            {[...virtualClasses, ...privateTrainings].map((item, index) => (
+              <PriceCard
                 key={item.title}
                 title={item.title}
                 price={item.price}
                 description={item.description}
                 details={item.details}
-                />
+                index={index}
+              />
             ))}
-
-            {privateTrainings.map((item) => (
-            <PriceCard
-                key={item.title}
-                title={item.title}
-                price={item.price}
-                description={item.description}
-                details={item.details}
-            />
-            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-full px-10 py-20 border-y border-zinc-200 dark:border-zinc-900 bg-white dark:bg-zinc-950">
-        <SectionHeading
-          eyebrow="Travel"
-          title="Travel + Fly-In Pricing"
-        />
+      <section className="qbg-section border-y border-border bg-card/60">
+        <div className="qbg-container">
+          <SectionHeading
+            eyebrow="Travel"
+            title="Travel + Fly-In Pricing"
+          />
 
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8">
-            <h3 className="text-2xl font-bold">Travel Structure</h3>
-            <div className="mt-6 space-y-5 text-zinc-700 dark:text-zinc-300">
-              <div>
-                <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                    Local travel
-                </p>
-                <p className="mt-1">
-                    Travel within 30 miles of Evansville, IN is included for all class bookings.
-                </p>
+          <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+            <div data-snow="card" data-reveal className="rounded-3xl border border-border bg-card p-8 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary"><Car className="size-5" /></span>
+                <h3 className="text-2xl font-bold">Travel Structure</h3>
               </div>
-              <div>
-                <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                    Regional travel
-                </p>
-                <p className="mt-1">
-                    Our on-site rate for locations further than our local travel limit is $0.70/mile. All details including route information will be outlined on your pre-confirmation invoice.
-                </p>
-              </div>
-              <div>
-                <div className="flex md:flex-row items-center md:gap-2">
-                    <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                        Fly-in bookings
-                    </p>
-                    <p className="text-zinc-600 dark:text-zinc-500">
-                        (exceeds 6 hours of drive time)
-                    </p>
+              <div className="mt-6 space-y-5 text-muted-foreground">
+                <div>
+                  <p className="font-semibold text-foreground">
+                      Local travel
+                  </p>
+                  <p className="mt-1">
+                      Travel within 30 miles of Evansville, IN is included for all class bookings.
+                  </p>
                 </div>
-                <p className="mt-1">
-                    Fly-in classes are priced dependent on airfare. All details will be outlined on your pre-confirmation invoice.
-                </p>
+                <div>
+                  <p className="font-semibold text-foreground">
+                      Regional travel
+                  </p>
+                  <p className="mt-1">
+                      Our on-site rate for locations further than our local travel limit is $0.70/mile. All details including route information will be outlined on your pre-confirmation invoice.
+                  </p>
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                      <p className="font-semibold text-foreground">
+                          Fly-in bookings
+                      </p>
+                      <p className="text-sm">
+                          (exceeds 6 hours of drive time)
+                      </p>
+                  </div>
+                  <p className="mt-1">
+                      Fly-in classes are priced dependent on airfare. All details will be outlined on your pre-confirmation invoice.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="rounded-3xl border border-pink-200 dark:border-pink-900/50 bg-pink-50/70 dark:bg-pink-950/20 p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-pink-500">
-                Travel & Material Policy
-            </p>
-            <h3 className="mt-4 text-2xl font-bold">——————</h3>
-            <ul className="mt-6 space-y-4 text-sm text-zinc-700 dark:text-zinc-300">
-              <li>Overnight stays quoted separately</li>
-              <li>Regional and fly-in bookings require custom quote</li>
-              <li>Materials and kits priced per attendee</li>
-              <li>Mannequins are provided and may be kept for an additional fee</li>
-            </ul>
+            <div data-snow="card" data-reveal className="rounded-3xl border border-primary/20 bg-primary/6 p-8 [--reveal-delay:100ms]">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plane className="size-5" /></span>
+                <p className="qbg-eyebrow">
+                    Travel & Material Policy
+                </p>
+              </div>
+              <ul className="mt-6 space-y-4 text-sm">
+                {[
+                  "Overnight stays quoted separately",
+                  "Regional and fly-in bookings require custom quote",
+                  "Materials and kits priced per attendee",
+                  "Mannequins are provided and may be kept for an additional fee",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <SectionHeading
-          eyebrow="FAQ"
-          title="Common Questions"
-          description="Clarifying answers to our most commonly asked questions."
-        />
+      <section className="qbg-section">
+        <div className="qbg-container max-w-6xl">
+          <SectionHeading
+            eyebrow="FAQ"
+            title="Common Questions"
+            description="Clarifying answers to our most commonly asked questions."
+          />
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {faqs.map((faq) => (
-            <div
-              key={faq.question}
-              className="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8"
-            >
-              <h3 className="text-lg font-bold">{faq.question}</h3>
-              <p className="mt-3 text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                {faq.answer}
+          <div className="grid gap-6 md:grid-cols-2">
+            {faqs.map((faq, index) => (
+              <div
+                key={faq.question}
+                data-reveal
+                style={{ "--reveal-delay": `${(index % 2) * 100}ms` } as React.CSSProperties}
+                data-snow="card"
+                className="rounded-3xl border border-border bg-card p-8 shadow-sm"
+              >
+                <h3 className="text-lg font-bold">{faq.question}</h3>
+                <p className="mt-3 leading-relaxed text-muted-foreground">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="pb-24">
+        <div className="qbg-container max-w-6xl">
+          <div data-snow="card" data-reveal className="relative isolate overflow-hidden rounded-[2rem] bg-card px-6 py-16 text-card-foreground shadow-2xl shadow-black/5 ring-1 ring-border sm:px-12 sm:py-20 dark:shadow-black/40">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 size-96 rounded-full bg-primary/25 blur-3xl" />
+            <div className="max-w-3xl">
+              <p className="text-sm font-bold uppercase tracking-[0.24em] text-primary">
+                Ready to Book?
+              </p>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
+                Let’s build the right class experience for your team.
+              </h2>
+              <p className="mt-5 leading-relaxed text-muted-foreground">
+                Reach out for public event details, private training inquiries,
+                travel quotes, or custom school and salon education packages.
               </p>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <section className="pb-24 px-6">
-        <div className="mx-auto max-w-6xl rounded-[2rem] border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 px-6 py-20 text-white">
-          <div className="max-w-3xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-pink-400">
-              Ready to Book?
-            </p>
-            <h2 className="mt-4 text-3xl md:text-5xl font-bold tracking-tight text-black dark:text-white">
-              Let’s build the right class experience for your team.
-            </h2>
-            <p className="mt-5 leading-relaxed text-zinc-700 dark:text-zinc-300">
-              Reach out for public event details, private training inquiries,
-              travel quotes, or custom school and salon education packages.
-            </p>
-          </div>
-
-          <div className="mt-8 flex flex-col sm:flex-row gap-4">
-            <Link
-              href="/#book-a-class"
-              className="inline-flex items-center justify-center rounded-full bg-pink-500 px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-            >
-              Book A Class
-            </Link>
-            <Link
-              href="/contact"
-              className="inline-flex items-center justify-center rounded-full border bg-zinc-800 dark:bg-zinc-800 border-white/20 px-6 py-3 text-sm font-semibold transition hover:bg-white/10"
-            >
-              Contact Us
-            </Link>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/30">
+                <Link href="/#book-a-class">Book a class <ArrowRight /></Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-full">
+                <Link href="/contact">Contact us</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>

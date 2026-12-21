@@ -10,6 +10,21 @@ The public QBG marketing, education-booking, BlendIQ, and account site. Built wi
 
 The marketing pages render without service credentials. Supabase is required for authentication and account features; Stripe is required for subscription checkout and billing; SMTP settings are required for contact, booking, and beta-request delivery.
 
+## Account and billing setup
+
+Allow `/account/password-reset` on each site's origin in the Supabase Auth
+redirect URL list. Email recovery links should open in the browser that requested
+the reset. The proxy exchanges the authorization code and persists the session.
+Older BlendIQ links with a recovery token pair are still supported.
+
+Stripe Checkout uses the active USD monthly price with lookup key `pro_monthly`.
+Keep the price in `lib/plan.ts` aligned with Stripe. Configure the customer portal
+and subscribe `/api/stripe/webhook` to `checkout.session.completed`,
+`customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.paid`.
+Keep the Supabase service key on the server for verified webhook writes and
+salon account administration and billing. The shared `Subscriptions` table
+has a unique constraint on `user_id`.
+
 ## Consulting: Stripe Connect OAuth
 
 The consulting connection flow starts at `GET /api/stripe/connect` and returns to
@@ -48,11 +63,89 @@ The callback contains a TODO for storing `stripe_user_id`; database persistence
 and associating the connection with a verified consulting client remain to be
 implemented when the consulting account model is defined.
 
+## Organizations and the business dashboard
+
+Users belong to organizations through the Supabase tables `Organizations` and
+`OrganizationMembers`, and each membership has a role (`owner`, `admin`, or
+`member`). The account page lists a user's organizations and roles.
+
+The business dashboard at `/account/dashboard` is open only to owners, admins,
+and members of the Quantum Beauty Group organization. Everyone else gets a 404,
+and signed-out visitors are sent to sign in first. Setup:
+
+1. The shared Blend IQ project already has migration
+   `supabase/migrations/20261214045111_organization_access.sql`. On a matching
+   database, apply it once to allow signed-in users to read their own memberships
+   and associated organizations. The existing primary key on Organizations is
+   spelled `oganization_id`. The app joins through the membership foreign key.
+2. Set `QBG_ORGANIZATION_ID` to the Quantum Beauty Group organization's id,
+   both locally and in Vercel:
+
+   ```sql
+   select oganization_id from "Organizations" where organization_name = 'Quantum Beauty Group';
+   ```
+
+   The organization is pinned by id, not by name. If the variable is unset,
+   nobody can open the dashboard.
+
+Access is enforced twice. In the app, every dashboard page, Server Action, and
+Route Handler calls `requireBusinessDashboardAccess()`, and data reads go
+through `getBusinessDashboardContext()` in `lib/business-dashboard.ts`. In the
+database, membership and organization reads are subject to RLS. For future
+dashboard tables, enable RLS and scope SELECT policies to authenticated users
+with `public.can_view_business_dashboard(organization_id)`. This helper checks
+the caller's role in the supplied organization.
+
+### Locations and booth rentals
+
+Apply `supabase/migrations/20261217040812_business_locations_and_booth_rentals.sql`
+to the shared Supabase project after the organization access migration. It creates
+the location, renter, rent, and contract records and the private contract PDF
+bucket. Location records and booth rentals are limited to organization owners
+through application checks and database policies.
+
+In the **Locations** card, choose **Set up QBG Salon** to create the Evansville
+location, or choose **Add a location**. The salon dashboard links to each renter's
+charges, payment history, and agreements. Payments are recorded in USD,
+and uploaded PDFs can be up to 5 MB. Rent totals use Central Time and roll up to
+the business dashboard.
+
+### Salon onboarding and weekly rent
+
+Apply `supabase/migrations/20261221002913_salon_portal.sql` after the locations
+migration when rolling out this version. It moves new renter creation to
+**Business dashboard → Salon onboarding** (`/account/dashboard/salon`).
+QBG owners and admins can invite stylists and booth renters. Set up a salon
+location before inviting renters. Use the email on an existing rental record
+at that location to retain its ledger and agreements.
+
+Configure `NEXT_PUBLIC_SITE_URL` with the site's HTTPS origin and set the
+SMTP variables and `CONTACT_FROM_EMAIL` for invitations. Setup links expire
+after 24 hours. Resending replaces the old link. Existing QBG users accept
+with their current password. Admin-set passwords are for new logins.
+Archiving blocks salon access, including for signed-in users, and preserves
+their shared QBG login and rental history. Restore a pending account and
+choose **Resend link** to restart setup.
+
+The admin enters weekly USD rent. Renters open **Account → Salon portal**
+(`/account/salon`) to start a subscription or manage it through Stripe.
+Use QBG's `STRIPE_SECRET_KEY`, enable payment-method updates, invoice history
+and cancellation in the Stripe customer portal, and disable plan switching
+for rent. Each renter gets a dedicated Stripe customer. The first charge is
+due at checkout. Archiving portal access leaves recurring billing in effect.
+
+Enable `invoice.paid` on the signed `/api/stripe/webhook` endpoint in the
+same Stripe account. Each paid rent invoice applies once to the charge on
+the billing period's start date, creating the charge as needed. If a manual
+entry already covers the balance, reconcile the ledger before retrying the
+webhook.
+
 ## Quality checks
 
 - `npm run lint` checks Next.js, React, accessibility, and TypeScript rules.
 - `npx tsc --noEmit` checks types.
 - `npm run build` creates the production build.
+- `npm test` runs all regression tests locally with mocked services.
 - `npm run test:stripe-connect` checks OAuth state validation and the callback
   outcomes with a mocked Stripe SDK; it makes no live Stripe requests.
 

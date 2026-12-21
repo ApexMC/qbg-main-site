@@ -77,15 +77,17 @@ const programFeatures = [
 export default function ServicesPage() {
   return (
     <main>
-      <section className="relative overflow-hidden border-b border-border/70">
+      <section className="relative isolate overflow-hidden border-b border-border/70">
+        <div aria-hidden="true" className="qbg-glow pointer-events-none absolute inset-0 -z-10" />
+        <div aria-hidden="true" className="qbg-dots pointer-events-none absolute inset-0 -z-10 opacity-60" />
         <div className="qbg-container relative grid gap-12 py-20 sm:py-24 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:py-32">
           <div className="max-w-4xl">
-            <p className="qbg-eyebrow">What we do</p>
-            <h1 className="mt-5 text-5xl font-bold tracking-[-0.05em] sm:text-6xl lg:text-7xl">
+            <p className="qbg-eyebrow qbg-rise">What we do</p>
+            <h1 className="qbg-rise mt-5 text-5xl [--rise-delay:80ms] font-bold tracking-[-0.05em] sm:text-6xl lg:text-7xl">
               Education that keeps the beauty industry{" "}
-              <span className="text-pink-400">moving forward.</span>
+              <span className="qbg-pink-gradient-text">moving forward.</span>
             </h1>
-            <p className="mt-7 max-w-2xl text-lg leading-8 text-muted-foreground sm:text-xl sm:leading-9">
+            <p className="qbg-rise mt-7 max-w-2xl text-lg leading-8 text-muted-foreground [--rise-delay:160ms] sm:text-xl sm:leading-9">
               We create practical learning experiences and stronger programs for
               beauty professionals, schools, and apprentices. Every service is
               grounded in what the industry needs now—and where it is going next.
@@ -94,7 +96,7 @@ export default function ServicesPage() {
 
           <nav
             aria-label="Services on this page"
-            className="border-l-2 border-primary/25 pl-6"
+            className="qbg-rise border-l-2 border-primary/25 pl-6 [--rise-delay:240ms]"
           >
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
               Explore services
@@ -129,7 +131,7 @@ export default function ServicesPage() {
 
       <section id="education" className="qbg-section scroll-mt-24">
         <div className="qbg-container">
-          <div className="grid gap-8 border-b border-border pb-12 lg:grid-cols-[10rem_1fr] lg:gap-14">
+          <div data-reveal className="grid gap-8 border-b border-border pb-12 lg:grid-cols-[10rem_1fr] lg:gap-14">
             <div className="flex items-start gap-3 text-primary">
               <span className="text-sm font-bold">01</span>
               <span className="mt-2 h-px flex-1 bg-primary/40" />
@@ -150,7 +152,7 @@ export default function ServicesPage() {
           </div>
 
           <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            <article className="rounded-4xl border border-border bg-card p-7 shadow-sm sm:p-9">
+            <article data-snow="card" data-reveal className="rounded-4xl border border-border bg-card p-7 shadow-sm sm:p-9">
               <div className="flex items-start justify-between gap-5">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
@@ -188,24 +190,24 @@ export default function ServicesPage() {
               </ul>
               <Button asChild variant="outline" className="mt-9 rounded-full">
                 <Link href="/#book-a-class">
-                  Explore custom classes <ArrowRight />
+                  Book a class <ArrowRight />
                 </Link>
               </Button>
             </article>
 
-            <article className="relative overflow-hidden rounded-4xl bg-foreground p-7 text-background shadow-lg sm:p-9 dark:bg-card dark:text-card-foreground">
+            <article data-snow="card" data-reveal className="relative overflow-hidden rounded-4xl border border-border bg-card p-7 text-card-foreground shadow-sm [--reveal-delay:120ms] sm:p-9">
               <div className="relative">
-                <div className="-mx-7 -mt-7 mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 bg-orange-300 px-7 py-3 text-primary-foreground sm:-mx-9 sm:-mt-9 sm:mb-9 sm:px-9">
+                <div className="-mx-7 -mt-7 mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-orange-100 px-7 py-3 text-orange-950 sm:-mx-9 sm:-mt-9 sm:mb-9 sm:px-9 dark:bg-orange-300">
                   <span className="text-xs font-bold uppercase tracking-[0.2em]">
                     Coming soon
                   </span>
-                  <span className="text-xs text-primary-foreground/75">
+                  <span className="text-xs text-orange-950/75">
                     Video learning is on the way!
                   </span>
                 </div>
                 <div className="flex items-start justify-between gap-5">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-pink-300 dark:text-primary">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
                       Learn on your time
                     </p>
                     <h3 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -219,7 +221,7 @@ export default function ServicesPage() {
                     </span>
                   </div>
                 </div>
-                <p className="mt-5 leading-7 text-background/70 dark:text-muted-foreground">
+                <p className="mt-5 leading-7 text-muted-foreground">
                   Our video-based education solution makes continued learning
                   more accessible, repeatable, and easier to fit into a full day.
                 </p>
@@ -233,8 +235,8 @@ export default function ServicesPage() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-9 flex items-center gap-3 border-t border-background/15 pt-6 text-sm text-background/70 dark:border-border dark:text-muted-foreground">
-                  <Clock3 className="size-4 text-pink-300 dark:text-primary" />
+                <div className="mt-9 flex items-center gap-3 border-t border-border pt-6 text-sm text-muted-foreground">
+                  <Clock3 className="size-4 text-primary" />
                   Learn where you are, when it works for you.
                 </div>
               </div>
@@ -248,7 +250,7 @@ export default function ServicesPage() {
         className="scroll-mt-24 border-y border-border bg-card/60 py-20 sm:py-24 lg:py-28"
       >
         <div className="qbg-container grid gap-12 lg:grid-cols-[minmax(18rem,0.75fr)_minmax(0,1.25fr)] lg:gap-20">
-          <div>
+          <div data-reveal>
             <div className="flex items-start gap-3 text-primary">
               <span className="text-sm font-bold">02</span>
               <span className="mt-2 h-px w-20 bg-primary/40" />
@@ -270,9 +272,9 @@ export default function ServicesPage() {
             </p>
           </div>
 
-          <div className="grid gap-px overflow-hidden rounded-[2rem] border border-border bg-border sm:grid-cols-2">
+          <div data-reveal className="grid gap-px overflow-hidden rounded-[2rem] border border-border bg-border [--reveal-delay:120ms] sm:grid-cols-2">
             {programFeatures.map((feature, index) => (
-              <article key={feature.title} className="bg-background p-7 sm:p-8">
+              <article key={feature.title} className="bg-background p-7 transition-colors hover:bg-card sm:p-8">
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-xs font-bold tracking-[0.18em] text-primary">
                     0{index + 1}
@@ -299,19 +301,19 @@ export default function ServicesPage() {
 
       <section className="qbg-section">
         <div className="qbg-container">
-          <div className="relative overflow-hidden rounded-[2rem] bg-primary px-7 py-12 text-primary-foreground sm:px-12 sm:py-14 lg:flex lg:items-end lg:justify-between lg:gap-12">
+          <div data-reveal className="relative overflow-hidden rounded-[2rem] bg-primary px-7 py-12 text-primary-foreground sm:px-12 sm:py-14 lg:flex lg:items-end lg:justify-between lg:gap-12">
             <div
               aria-hidden="true"
               className="absolute -right-12 -top-24 size-72 rounded-full border-[3rem] border-white/10"
             />
             <div className="relative max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary-foreground/75">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary-foreground">
                 Let’s build what’s next
               </p>
               <h2 className="mt-4 text-3xl font-bold tracking-[-0.035em] sm:text-4xl">
                 Looking for education that fits your learners?
               </h2>
-              <p className="mt-4 leading-7 text-primary-foreground/80">
+              <p className="mt-4 leading-7 text-primary-foreground">
                 Tell us about your class, team, school, or program. We’ll help
                 you find the right place to begin.
               </p>
@@ -320,10 +322,10 @@ export default function ServicesPage() {
               asChild
               size="lg"
               variant="secondary"
-              className="relative mt-8 shrink-0 rounded-full lg:mt-0"
+              className="relative mt-8 shrink-0 rounded-full px-3 text-sm sm:px-6 sm:text-base lg:mt-0"
             >
               <Link href="/contact">
-                Start a conversation <ArrowRight />
+                Contact us <ArrowRight />
               </Link>
             </Button>
           </div>

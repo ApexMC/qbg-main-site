@@ -1,52 +1,25 @@
-import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { createClient } from "@supabase/supabase-js";
-import createServerClient from "@/app/supabase/server";
+import { getBillingAccount } from "@/lib/billing";
+import { SITE_URL } from "@/lib/seo";
 
-function getServices() {
-  const stripeKey = process.env.STRIPE_SECRET_KEY;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!stripeKey || !supabaseUrl || !serviceKey) throw new Error("Billing services are not configured.");
-  return { stripe: new Stripe(stripeKey), supabase: createClient(supabaseUrl, serviceKey) };
-}
-
-export async function POST(req: Request) {
+export async function POST() {
   try {
-    const { stripe, supabase } = getServices();
-    const authClient = await createServerClient();
-    const { data: { user: authUser } } = await authClient.auth.getUser();
-
-    if (!authUser) {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-    }
-
-    const { data: subscription, error: dbError } = await supabase
-      .from("subscriptions")
-      .select("stripe_customer_id")
-      .eq("user_id", authUser.id)
-      .single();
-
-    if (dbError || !subscription?.stripe_customer_id) {
-      return NextResponse.json(
-        { error: "No Stripe customer ID found for this user." },
-        { status: 400 }
+    const account = await getBillingAccount();
+    if (!account) return Response.json({ error: "Please sign in to manage billing." }, { status: 401 });
+    if (!account.customerId) {
+      return Response.json(
+        { error: "There’s no Stripe subscription linked to your account." },
+        { status: 404 },
       );
     }
-
-    const origin = new URL(req.url).origin;
-
+    if (!process.env.STRIPE_SECRET_KEY) throw new Error("Billing is not configured.");
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const session = await stripe.billingPortal.sessions.create({
-      customer: subscription.stripe_customer_id,
-      return_url: `${origin}/account`,
+      customer: account.customerId,
+      return_url: `${SITE_URL}/account`,
     });
-
-    return NextResponse.redirect(session.url, 303);
-  } catch (error) {
-    console.error("Customer portal error:", error);
-    return NextResponse.json(
-      { error: "Unable to create customer portal session." },
-      { status: 500 }
-    );
+    return Response.json({ url: session.url }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return Response.json({ error: "We couldn’t open billing. Please try again later." }, { status: 503 });
   }
 }

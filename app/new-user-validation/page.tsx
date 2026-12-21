@@ -1,7 +1,9 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
-  title: "Account Confirmed",
+  title: "Welcome to QBG",
   description: "Quantum Beauty Group account confirmation.",
   path: "/new-user-validation",
   noIndex: true,
@@ -9,15 +11,22 @@ export const metadata = createPageMetadata({
 
 export default function NewUserValidationPage() {
   return (
-    <div className="min-h-[50vh] flex flex-col items-center justify-center bg-zinc-50 dark:bg-black">
-      <h1 className="text-2xl text-center uppercase font-bold mb-4 text-black dark:text-zinc-50">
-        <span className="gradient-text" style={{ "--text-size": "4rem" } as React.CSSProperties}>
-            YOU&apos;RE IN!
-        </span><br/>Welcome to Quantum Beauty Group!
+    <main className="relative isolate flex min-h-[60vh] flex-col items-center justify-center overflow-hidden px-5 py-20">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-[36rem] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-3xl"
+      />
+      <h1 className="qbg-rise text-center font-bold">
+        <span className="block text-4xl tracking-tight sm:text-5xl">
+          Welcome to <span className="qbg-pink-gradient-text">Quantum Beauty Group</span>
+        </span>
       </h1>
-      <p className="text-center text-zinc-600 dark:text-zinc-400 max-w-lg">
-        Your account has been successfully created.<br/>This account is used to login to both BlendIQ and the website.
+      <p className="qbg-rise mt-4 max-w-lg text-center text-muted-foreground [--rise-delay:120ms]">
+        Once your email is confirmed, you can sign in to BlendIQ and this website with the same account.
       </p>
-    </div>
+      <Button asChild className="mt-6 rounded-full">
+        <Link href="/account">Continue to account</Link>
+      </Button>
+    </main>
   );
 }

@@ -57,7 +57,7 @@ export default async function TeamMemberPage({
                 fill
                 sizes="(min-width: 768px) 240px, 100vw"
                 className="object-contain object-bottom"
-                priority
+                loading="eager"
               />
             </div>
           </div>
@@ -68,11 +68,10 @@ export default async function TeamMemberPage({
             </h1>
             <p className="mt-2 font-medium text-primary">{member.title}</p>
 
-            <p className="mt-6 whitespace-pre-line text-lg leading-8 text-muted-foreground">
-              {member.bio}
-            </p>
+            {member.bio && <p className="mt-6 whitespace-pre-line text-lg leading-8 text-muted-foreground">{member.bio}</p>}
+            <Button asChild variant="outline" className="mt-6 rounded-full"><Link href="/contact">Contact the team</Link></Button>
 
-            <div className="mt-8 grid gap-6 sm:grid-cols-1 relative z-0">
+            {member.education.length > 0 && <div className="mt-8">
               <Card><CardContent className="p-5"><section>
                 <h2 className="font-semibold">Qualifications</h2>
                 <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
@@ -81,7 +80,7 @@ export default async function TeamMemberPage({
                   ))}
                 </ul>
               </section></CardContent></Card>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

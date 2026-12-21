@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { requireUser } from "@/lib/auth";
 import Stripe from "stripe";
 import { createPageMetadata } from "@/lib/seo";
 
@@ -11,46 +14,46 @@ export const metadata = createPageMetadata({
 export default async function SuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ session_id?: string }>;
+  searchParams: Promise<{ session_id?: string | string[] }>;
 }) {
   const { session_id } = await searchParams;
-
-  if (!session_id) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-black text-white">
-        <div>
-          <h1 className="text-2xl text-center font-bold">Missing session</h1>
-          <p className="text-center">No Checkout Session ID was provided.</p>
-        </div>
-      </main>
-    );
+  let confirmed = false;
+  if (
+    typeof session_id === "string" &&
+    /^cs_(test|live)_[a-zA-Z0-9]+$/.test(session_id) &&
+    process.env.STRIPE_SECRET_KEY
+  ) {
+    const user = await requireUser("/blend-iq/success?session_id=" + session_id);
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const session = await stripe.checkout.sessions.retrieve(session_id).catch(() => null);
+    confirmed =
+      session?.client_reference_id === user.id &&
+      session.mode === "subscription" &&
+      session.status === "complete" &&
+      (session.payment_status === "paid" || session.payment_status === "no_payment_required");
   }
-
-  if (!process.env.STRIPE_SECRET_KEY) {
-    return <main className="qbg-section"><div className="qbg-container text-center"><h1 className="text-3xl font-bold">Checkout confirmation is unavailable</h1><p className="mt-3 text-muted-foreground">Please contact support if your payment completed.</p></div></main>;
-  }
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-  const session = await stripe.checkout.sessions.retrieve(session_id, {
-    expand: ["subscription", "customer"],
-  });
-
   return (
-    <main className="min-h-screen flex items-center justify-center bg-black text-white">
-      <div className="max-w-lg w-full rounded-2xl border border-white/10 bg-white/5 p-8">
-        <h1 className="text-3xl font-bold mb-4">Payment successful</h1>
-        <p className="mb-4">
-          Thanks! Your checkout was completed successfully.
+    <main className="qbg-container qbg-section flex min-h-[70vh] items-center justify-center">
+      <div data-snow="card" className="w-full max-w-lg rounded-3xl border border-border bg-card p-8 shadow-xl shadow-primary/5">
+        <p className="qbg-eyebrow">BlendIQ Pro</p>
+        <h1 className="mt-4 text-3xl font-bold">
+          {confirmed ? "Checkout complete" : "We couldn’t confirm checkout"}
+        </h1>
+        <p role="status" className="mt-4 leading-7 text-muted-foreground">
+          {confirmed
+            ? "Thanks for subscribing. Your account will update automatically."
+            : "Check your account before trying again. If you were charged and your plan is missing, contact support."}
         </p>
-
-        <div className="space-y-2 text-sm text-white/80">
-          <p><strong>Session:</strong> {session.id}</p>
-          <p><strong>Customer email:</strong> {session.customer_details?.email ?? "—"}</p>
-          <p><strong>Status:</strong> {session.status}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href="/account">View account</Link>
+          </Button>
+          {!confirmed && (
+            <Button asChild variant="outline">
+              <Link href="/contact">Contact support</Link>
+            </Button>
+          )}
         </div>
-
-        <p className="mt-6 text-sm text-white/60">
-          Your account access will update automatically.
-        </p>
       </div>
     </main>
   );

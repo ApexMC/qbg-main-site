@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 50" width="88" height="50">
+  <defs>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#ff686c"/>
+      <stop offset="1" stop-color="#c32148"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".4" y2="1">
+      <stop stop-color="#3a7798"/>
+      <stop offset="1" stop-color="#a4edff"/>
+    </linearGradient>
+    <linearGradient id="steel">
+      <stop stop-color="#6187a5"/>
+      <stop offset=".55" stop-color="#e5f9ff"/>
+      <stop offset="1" stop-color="#8ab3d1"/>
+    </linearGradient>
+    <g id="tire">
+      <circle r="9" fill="#172236" stroke="#52627b" stroke-dasharray="3 2" stroke-width="1.6"/>
+      <circle r="5.3" fill="url(#steel)"/>
+      <circle r="2.9" fill="#41566e"/>
+    </g>
+  </defs>
+  <path d="M7 36h56l16 5-1 4-20-4H7z" fill="#4f6579"/>
+  <path d="M24 28V14h-4v13" fill="url(#steel)"/>
+  <path d="M3 25q0-4 4-4h19v14H7q-4 0-4-4z" fill="url(#paint)"/>
+  <path d="M4 22q0-5 5-5 4-5 9 0 6-1 7 5z" fill="#f1fcff"/>
+  <path d="M27 36V14q0-5 5-5h14q5 0 6 5l3 10 10 1q5 1 5 6v5z" fill="url(#paint)"/>
+  <path d="M31 25V14q0-1 2-1h13q2 0 3 2l3 10z" fill="url(#glass)"/>
+  <!-- A snowman at the wheel -->
+  <circle cx="40" cy="21" r="5.6" fill="#fff"/>
+  <path d="M34 19q1-7 8-5l3 3z" fill="#137861"/>
+  <path d="m34 19 10-2.5m-8 9h8" stroke="#57dab3" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="42" cy="20" r="1" fill="#222639"/>
+  <path d="m44 20 6 1-6 1.5z" fill="#ff8a17"/>
+  <path d="M4 29h61" stroke="#ffbc60" stroke-width="2.1"/>
+  <path d="M25 11q-.4-5 6-5 5-3 10 0 9-3 13 5zM53 25q4-5 9-2 5-1 6 3z" fill="#f3fdff"/>
+  <path d="M36 7V4a4 4 0 0 1 8 0v3z" fill="#ffae14"/>
+  <path d="M39 2v3" stroke="#fff6bf" stroke-linecap="round" stroke-width="2"/>
+  <rect x="66" y="28" width="5" height="5" rx="1.5" fill="#fff5b0"/>
+  <rect x="2" y="33" width="69" height="5" rx="2" fill="url(#steel)"/>
+  <path d="M27 36q-9-13-18 0m56 0q-9-13-18 0" stroke="#8b1b3e" stroke-width="4" fill="none"/>
+  <use href="#tire" x="18" y="40"/>
+  <use href="#tire" x="56" y="40"/>
+  <path d="M75 28h8q-6 12 4 19H76q-8-9-1-19" fill="url(#steel)" stroke="#405267"/>
+  <path d="M74 29h10M76 46h11" stroke="#ffc452" stroke-width="3" stroke-linecap="round"/>
+  <path d="M76 27.5l2 3m2-3 2 3m-4 14 2 3m2-3 2 3" stroke="#593e36" stroke-width="2"/>
+</svg>
