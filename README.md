@@ -20,8 +20,9 @@ Older BlendIQ links with a recovery token pair are still supported.
 Stripe Checkout uses the active USD monthly price with lookup key `pro_monthly`.
 Keep the price in `lib/plan.ts` aligned with Stripe. Configure the customer portal
 and subscribe `/api/stripe/webhook` to `checkout.session.completed`,
-`customer.subscription.updated`, and `customer.subscription.deleted`. The service
-key is used only for verified webhook writes. The shared `Subscriptions` table
+`customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.paid`.
+Keep the Supabase service key on the server for verified webhook writes and
+salon account administration and billing. The shared `Subscriptions` table
 has a unique constraint on `user_id`.
 
 ## Consulting: Stripe Connect OAuth
@@ -105,9 +106,39 @@ through application checks and database policies.
 
 In the **Locations** card, choose **Set up QBG Salon** to create the Evansville
 location, or choose **Add a location**. The salon dashboard links to each renter's
-charges, payment history, and agreements. Payments are recorded manually in USD,
+charges, payment history, and agreements. Payments are recorded in USD,
 and uploaded PDFs can be up to 5 MB. Rent totals use Central Time and roll up to
 the business dashboard.
+
+### Salon onboarding and weekly rent
+
+Apply `supabase/migrations/20261221002913_salon_portal.sql` after the locations
+migration when rolling out this version. It moves new renter creation to
+**Business dashboard → Salon onboarding** (`/account/dashboard/salon`).
+QBG owners and admins can invite stylists and booth renters. Set up a salon
+location before inviting renters. Use the email on an existing rental record
+at that location to retain its ledger and agreements.
+
+Configure `NEXT_PUBLIC_SITE_URL` with the site's HTTPS origin and set the
+SMTP variables and `CONTACT_FROM_EMAIL` for invitations. Setup links expire
+after 24 hours. Resending replaces the old link. Existing QBG users accept
+with their current password. Admin-set passwords are for new logins.
+Archiving blocks salon access, including for signed-in users, and preserves
+their shared QBG login and rental history. Restore a pending account and
+choose **Resend link** to restart setup.
+
+The admin enters weekly USD rent. Renters open **Account → Salon portal**
+(`/account/salon`) to start a subscription or manage it through Stripe.
+Use QBG's `STRIPE_SECRET_KEY`, enable payment-method updates, invoice history
+and cancellation in the Stripe customer portal, and disable plan switching
+for rent. Each renter gets a dedicated Stripe customer. The first charge is
+due at checkout. Archiving portal access leaves recurring billing in effect.
+
+Enable `invoice.paid` on the signed `/api/stripe/webhook` endpoint in the
+same Stripe account. Each paid rent invoice applies once to the charge on
+the billing period's start date, creating the charge as needed. If a manual
+entry already covers the balance, reconcile the ledger before retrying the
+webhook.
 
 ## Quality checks
 

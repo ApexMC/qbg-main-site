@@ -27,6 +27,29 @@ export async function POST(req: Request) {
   const received = () => Response.json({ received: true });
   const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   try {
+    if (event.type === "invoice.paid") {
+      const invoice = event.data.object;
+      // Older Stripe endpoints put subscription_details directly on the invoice.
+      const legacy = invoice as Stripe.Invoice & { subscription_details?: Stripe.Invoice.Parent.SubscriptionDetails };
+      const details = invoice.parent?.subscription_details ?? legacy.subscription_details;
+      const accountId = details?.metadata?.qbg_salon_account;
+      if (!accountId || invoice.amount_paid === 0) return received();
+      const customer = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+      const start = invoice.lines.data[0]?.period.start;
+      const paid = invoice.status_transitions.paid_at;
+      if (!customer || !start || !paid || invoice.currency !== "usd" || invoice.status !== "paid")
+        throw new Error("Invalid booth rent receipt.");
+      const { error } = await supabase.rpc("record_booth_invoice", {
+        account_id: accountId,
+        customer_id: customer,
+        invoice_id: invoice.id,
+        cents: invoice.amount_paid,
+        period_start: new Date(start * 1000).toISOString(),
+        paid_at: new Date(paid * 1000).toISOString(),
+      });
+      if (error) throw error;
+      return received();
+    }
     let subscriptionId: string;
     let userId: string | null = null;
     if (event.type === "checkout.session.completed") {
@@ -47,6 +70,7 @@ export async function POST(req: Request) {
 
     // Stripe can deliver events out of order. Read current state before persisting.
     const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    if (subscription.metadata?.qbg_salon_account) return received();
     const item = subscription.items.data[0];
     const fields = {
       status: subscription.status,

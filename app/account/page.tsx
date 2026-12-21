@@ -9,6 +9,7 @@ import { getDisplayName, requireUser } from "@/lib/auth";
 import { BUSINESS_DASHBOARD_PATH, getBusinessDashboardMembership } from "@/lib/business-dashboard";
 import { formatRole, getMyMemberships } from "@/lib/organizations";
 import { createPageMetadata } from "@/lib/seo";
+import { mySalonAccount, PORTAL_PATH } from "@/lib/salon/access";
 
 export const metadata = createPageMetadata({
   title: "Account",
@@ -21,10 +22,11 @@ const memberSince = new Intl.DateTimeFormat("en-US", { month: "long", year: "num
 
 export default async function UserAccountPage() {
   const user = await requireUser("/account");
-  const [memberships, dashboardMembership, billing] = await Promise.all([
+  const [memberships, dashboardMembership, billing, salon] = await Promise.all([
     getMyMemberships(),
     getBusinessDashboardMembership(),
     getBillingAccount().catch(() => null),
+    mySalonAccount(user.id).catch(() => null),
   ]);
 
   return (
@@ -42,6 +44,21 @@ export default async function UserAccountPage() {
         </div>
 
         <div className="mt-10 space-y-6">
+          {salon && (
+            <Card className="bg-primary/5 ring-primary/25">
+              <CardHeader>
+                <CardTitle>Salon portal <Badge variant="outline">{formatRole(salon.role)}</Badge></CardTitle>
+                <CardDescription>
+                  {salon.role === "booth_renter" ? "Set up weekly booth rent or manage your payments." : "View your salon profile."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild size="lg">
+                  <Link href={PORTAL_PATH}>Open salon portal <ArrowRight data-icon="inline-end" /></Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
           {dashboardMembership && (
             <Card className="bg-primary/5 ring-primary/25">
               <CardHeader>
@@ -106,7 +123,7 @@ export default async function UserAccountPage() {
               <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-secondary text-primary">
                 <CreditCard />
               </span>
-              <CardTitle>Subscription and billing</CardTitle>
+              <CardTitle>BlendIQ subscription and billing</CardTitle>
               <CardDescription>
                 {!billing
                   ? "Billing is temporarily unavailable. Please try again later."

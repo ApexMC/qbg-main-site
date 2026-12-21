@@ -131,7 +131,7 @@ export async function getRenterRecords({ supabase, organizationId, location, ren
     ),
     readRows(
       (offset, limit) =>
-        renterRecords("booth_rent_payments", "id, charge_id, paid_on, amount_cents, method, reference, voided_at", "paid_on")
+        renterRecords("booth_rent_payments", "id, charge_id, paid_on, amount_cents, method, reference, stripe_invoice_id, voided_at", "paid_on")
           .range(offset, offset + limit - 1)
           .returns<RentPayment[]>(),
       "Unable to load rent payments.",

@@ -9,7 +9,6 @@ import {
   requireBoothRenter,
   requireBusinessLocation,
   requireLocationOwner,
-  requireSalonLocation,
 } from "@/lib/business-locations";
 import {
   CONTRACT_STATUSES,
@@ -154,22 +153,6 @@ export async function editLocation(locationId: string, _: FormResult, form: Form
   }
   refreshDashboards(location.id);
   return { success: "Location updated." };
-}
-
-export async function addRenter(locationId: string, _: FormResult, form: FormData): Promise<FormResult> {
-  const { supabase, organizationId, location } = await requireSalonLocation(locationId);
-  let renterId: string;
-  try {
-    const { data, error } = await supabase.from("booth_renters")
-      .insert({ organization_id: organizationId, location_id: location.id, ...renterFields(form) })
-      .select("id").single();
-    if (error) throw error;
-    renterId = data.id;
-  } catch (error) {
-    return saveError(error, "Couldn’t add the renter. Try again.");
-  }
-  refreshDashboards(location.id, renterId);
-  redirect(renterPath(location.id, renterId));
 }
 
 export async function editRenter(locationId: string, renterId: string, _: FormResult, form: FormData): Promise<FormResult> {

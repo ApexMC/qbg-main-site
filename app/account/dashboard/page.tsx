@@ -1,4 +1,6 @@
-import { ChartColumn } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChartColumn, Users } from "lucide-react";
+import { managesSalon, ROSTER_PATH } from "@/lib/salon/access";
 import { DashboardBackLink } from "@/components/business-dashboard/dashboard-ui";
 import { LocationsCard } from "@/components/business-dashboard/locations-card";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +37,17 @@ export default async function BusinessDashboardPage() {
           <Badge className="self-start sm:self-auto">{formatRole(membership.role)}</Badge>
         </header>
 
-        {locations ? <LocationsCard locations={locations} /> : (
+        {managesSalon(membership.role) && (
+          <Link href={ROSTER_PATH} className="mt-7 flex items-center gap-4 rounded-2xl border border-border bg-card p-5 hover:border-primary">
+            <Users className="size-6 shrink-0 text-primary" aria-hidden />
+            <div className="flex-1">
+              <h2 className="text-xl font-bold">Salon onboarding</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Invite stylists and booth renters and manage portal access.</p>
+            </div>
+            <ArrowRight className="size-5 shrink-0" aria-hidden />
+          </Link>
+        )}
+        {locations ? <LocationsCard locations={locations} /> : membership.role === "member" && (
           <section aria-labelledby="data-views-heading" className="mt-10">
             <h2 id="data-views-heading" className="sr-only">Data views</h2>
             <Card className="border border-dashed border-border bg-transparent ring-0">

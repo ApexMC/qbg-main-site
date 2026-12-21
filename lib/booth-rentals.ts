@@ -55,6 +55,7 @@ export type RentPayment = {
   amount_cents: number;
   method: (typeof PAYMENT_METHODS)[number];
   reference: string | null;
+  stripe_invoice_id: string | null;
   voided_at: string | null;
 };
 

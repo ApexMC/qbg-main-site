@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { addRenter, editLocation } from "@/app/account/dashboard/locations/actions";
+import { editLocation } from "@/app/account/dashboard/locations/actions";
+import { ROSTER_PATH } from "@/lib/salon/access";
+import { Button } from "@/components/ui/button";
 import { ActionForm } from "@/components/business-dashboard/action-form";
 import { DashboardBackLink, DashboardSection, RecordStatus, RentMetrics } from "@/components/business-dashboard/dashboard-ui";
-import { Editor, LocationFields, RenterFields } from "@/components/business-dashboard/record-fields";
+import { Editor, LocationFields } from "@/components/business-dashboard/record-fields";
 import { Badge } from "@/components/ui/badge";
 import { BUSINESS_DASHBOARD_PATH } from "@/lib/business-dashboard";
 import { getBoothRenters, renterPath, requireBusinessLocation } from "@/lib/business-locations";
@@ -46,9 +48,9 @@ export default async function LocationDashboardPage({ params }: { params: Promis
               </section>
               <DashboardSection id="booth-renters" title="Booth renters"
                 description="Open a renter to review their agreement, rent charges, and payment history.">
-                <Editor label="Add a booth renter">
-                  <ActionForm action={addRenter.bind(null, location.id)} submitLabel="Add renter"><RenterFields /></ActionForm>
-                </Editor>
+                <Button asChild>
+                  <Link href={`${ROSTER_PATH}?location=${location.id}`}>Onboard a booth renter</Link>
+                </Button>
                 {renters.length ? (
                   <ul className="mt-4 divide-y divide-border">
                     {renters.map((renter) => (

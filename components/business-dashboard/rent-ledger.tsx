@@ -17,7 +17,7 @@ export function RentLedger({
   }
 
   return (
-    <DashboardSection id="rent" title="Rent ledger" description="Add a charge for each due date and record payments as you receive them.">
+    <DashboardSection id="rent" title="Rent ledger" description="Paid Stripe invoices appear here automatically. Record other payments against their due dates.">
       <Editor label="Add a rent charge">
         <ActionForm action={saveCharge.bind(null, locationId, renterId, null)} submitLabel="Add charge" resetOnSuccess>
           <ChargeFields today={today} />
@@ -62,7 +62,7 @@ export function RentLedger({
                             {payment.reference && <span className="wrap-anywhere text-muted-foreground">{payment.reference}</span>}
                             {payment.voided_at && <RecordStatus status="Voided" />}
                           </div>
-                          {!payment.voided_at && (
+                          {!payment.voided_at && !payment.stripe_invoice_id && (
                             <details className="mt-1.5 text-sm">
                               <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">Void payment</summary>
                               <div className="mt-2">

@@ -252,6 +252,236 @@ test("webhook maps completed sessions to the unique user row and scopes later ev
   assert.equal(upsert.mock.callCount(), 1);
 });
 
+test("salon invitations omit the password and immediate sign-in validates the admin's password", async () => {
+  const { createClient } = load("@supabase/supabase-js");
+  const service = createClient("https://db.example", "mock");
+  const location = "00000000-0000-4000-8000-000000000001";
+  const logins = [];
+  const saved = [];
+  mock.method(globalThis, "fetch", async (url, request) => {
+    const path = new URL(url).pathname;
+    if (path === "/rest/v1/business_locations") return Response.json([{ id: location }]);
+    if (path === "/rest/v1/salon_accounts") {
+      if (request.method === "GET") return Response.json([]);
+      saved.push(JSON.parse(request.body));
+      return Response.json({ id: "salon-id" });
+    }
+    assert.equal(path, "/auth/v1/admin/users");
+    const login = JSON.parse(request.body);
+    logins.push(login);
+    if ("password" in login && (!/[A-Z]/.test(login.password) || !/[^A-Za-z0-9]/.test(login.password))) {
+      return Response.json({ error_code: "weak_password", message: "Password requirements not met" }, { status: 422 });
+    }
+    return Response.json(account.user);
+  });
+  const invitePending = mock.fn(async () => ({ error: "Email delivery failed. Choose Resend link." }));
+  const { createSalonAccount } = importTS("app/account/dashboard/salon/actions.ts", {
+    "next/cache": { revalidatePath() {} },
+    "@/lib/booth-rentals": importTS("lib/booth-rentals.ts"),
+    "@/lib/business-dashboard": {},
+    "@/lib/business-locations": { locationPath: () => "/salon" },
+    "@/lib/salon/access": {
+      requireSalonManager: async () => ({ organizationId: "qbg", supabase: service }),
+      salonService: () => service,
+    },
+    "@/lib/salon/invitations": { invitePending },
+    "@/lib/salon/password": importTS("lib/salon/password.ts"),
+  });
+  const form = new FormData();
+  form.set("first_name", "Sam");
+  form.set("last_name", "Gray");
+  form.set("email", account.user.email);
+  form.set("role", "booth_renter");
+  form.set("location_id", location);
+  form.set("weekly", "175");
+  form.set("method", "email");
+  const invitation = await createSalonAccount({}, form);
+  assert.equal("password" in logins[0], false);
+  assert.equal(logins[0].email_confirm, false);
+  assert.equal(logins[0].app_metadata.qbg_salon_invite, "qbg");
+  assert.equal(saved[0].activated_at, null);
+  assert.equal(saved[0].weekly_cents, 17500);
+  assert.deepEqual(invitePending.mock.calls[0].arguments, ["qbg", "salon-id"]);
+  assert.match(invitation.error, /Resend link/);
+
+  form.set("method", "password");
+  form.set("password", "lowercase123");
+  form.set("confirm", "lowercase123");
+  assert.match((await createSalonAccount({}, form)).error, /uppercase/);
+  assert.equal(saved.length, 1);
+  form.set("password", "Stronger123!");
+  form.set("confirm", "Stronger123!");
+  assert.ok((await createSalonAccount({}, form)).success);
+  assert.equal(logins[2].password, "Stronger123!");
+  assert.equal(logins[2].email_confirm, true);
+  assert.ok(saved[1].activated_at);
+  assert.equal(invitePending.mock.callCount(), 1);
+});
+
+test("setup links survive delivery errors, rotate, expire and allow only one password write", async () => {
+  const org = "qbg";
+  process.env.QBG_ORGANIZATION_ID = org;
+  const row = { id: "salon-id", user_id: account.user.id, email: account.user.email, status: "pending" };
+  const user = { ...account.user, app_metadata: { qbg_salon_invite: org } };
+  const { createClient } = load("@supabase/supabase-js");
+  const service = createClient("https://db.example", "mock");
+  mock.method(service.auth.admin, "getUserById", async () => ({ data: { user } }));
+  const update = mock.method(service.auth.admin, "updateUserById", async () => ({ data: { user } }));
+  mock.method(globalThis, "fetch", async (url, request) => {
+    const params = new URL(url).searchParams;
+    const hash = params.get("setup_hash");
+    const expiry = params.get("setup_expires_at");
+    if ((hash && hash !== "eq." + row.setup_hash) || (expiry && row.setup_expires_at <= expiry.slice(3)))
+      return Response.json(request.method === "PATCH" ? null : []);
+    if (request.method === "PATCH") Object.assign(row, JSON.parse(request.body));
+    return Response.json(request.method === "PATCH" ? row : [row]);
+  });
+  const access = { PORTAL_PATH: "/account/salon", salonService: () => service };
+  const mail = [];
+  const invitations = importTS("lib/salon/invitations.ts", {
+    "server-only": {}, "@/lib/salon/access": access, "@/lib/seo": { SITE_URL: site },
+    nodemailer: { createTransport: () => ({
+      async sendMail(message) {
+        mail.push(message);
+        if (mail.length === 1) throw new Error("Delivery failed");
+        return { accepted: [row.email] };
+      },
+    }) },
+  });
+  const { finishSetup } = importTS("app/account/salon/setup/actions.ts", {
+    "@/lib/salon/access": access, "@/lib/salon/invitations": invitations,
+    "@/lib/salon/password": importTS("lib/salon/password.ts"),
+    "@/app/supabase/server": async () => ({ auth: { signInWithPassword: async () => ({ data: { user } }) } }),
+    "next/navigation": { redirect(url) { throw new Error("redirect " + url); } },
+  });
+  const send = () => invitations.invitePending(org, row.id);
+  assert.match((await send()).error, /Resend link/);
+  assert.equal(row.delivery, "failed");
+  assert.equal(row.status, "pending");
+  const firstHash = row.setup_hash;
+  assert.ok((await send()).success);
+  assert.notEqual(row.setup_hash, firstHash);
+  assert.equal(row.delivery, "sent");
+  assert.match(mail[1].html, /QUANTUM BEAUTY GROUP/);
+  const form = new FormData();
+  form.set("password", "example-password");
+  form.set("confirm", "example-password");
+  const token = (message) => message.text.match(/#setup=([a-f0-9]{64})/)[1];
+  form.set("token", token(mail[0]));
+  assert.match((await finishSetup({}, form)).error, /expired/);
+  form.set("token", token(mail[1]));
+  assert.equal(row.setup_hash, invitations.setupHash(form.get("token")));
+  const expires = row.setup_expires_at;
+  row.setup_expires_at = new Date(0).toISOString();
+  assert.match((await finishSetup({}, form)).error, /expired/);
+  row.setup_expires_at = expires;
+  form.set("confirm", "typo");
+  assert.match((await finishSetup({}, form)).error, /match/);
+  assert.equal(update.mock.callCount(), 0);
+  form.set("confirm", "example-password");
+  const attempts = await Promise.allSettled([finishSetup({}, form), finishSetup({}, form)]);
+  assert.equal(attempts.filter((result) => result.reason?.message === "redirect /account/salon").length, 1);
+  assert.equal(update.mock.callCount(), 1);
+  assert.equal(row.setup_hash, null);
+  assert.ok(row.activated_at);
+  assert.match((await finishSetup({}, form)).error, /expired/);
+});
+
+test("paid rent invoices use the rental ledger and never write a BlendIQ subscription", async () => {
+  const invoice = {
+    id: "in_week", status: "paid", customer: "cus_booth", amount_paid: 16500, currency: "usd",
+    status_transitions: { paid_at: 1700000001 },
+    lines: { data: [{ period: { start: 1700000000 } }] },
+    parent: { subscription_details: { metadata: { qbg_salon_account: "salon-id" } } },
+  };
+  const rpc = mock.fn(async () => ({ error: null }));
+  const handler = billingRoute("stripe/webhook", null, {
+    webhooks: { constructEvent: () => ({ type: "invoice.paid", data: { object: invoice } }) },
+    db: { rpc },
+  });
+  const notify = () => handler(post({}, { "stripe-signature": "test" }));
+  assert.equal((await notify()).status, 200);
+  assert.deepEqual(rpc.mock.calls[0].arguments, ["record_booth_invoice", {
+    account_id: "salon-id", customer_id: "cus_booth", invoice_id: "in_week", cents: 16500,
+    period_start: new Date(1700000000000).toISOString(), paid_at: new Date(1700000001000).toISOString(),
+  }]);
+  invoice.parent = null;
+  assert.equal((await notify()).status, 200);
+  assert.equal(rpc.mock.callCount(), 1);
+});
+
+test("rent checkout and management use the active renter's QBG customer, weekly rate and existing session", async () => {
+  process.env.QBG_ORGANIZATION_ID = "qbg";
+  const customer = "cus_rent";
+  let previous;
+  const subscriptions = [];
+  const create = mock.fn(async () => ({ url: "https://stripe.example/pay" }));
+  const portal = mock.fn(async () => ({ url: "https://stripe.example/portal" }));
+  const stripe = {
+    checkout: { sessions: { create, list: async () => ({ data: previous ? [previous] : [] }) } },
+    subscriptions: { list: async () => ({ data: subscriptions }) },
+    billingPortal: { sessions: { create: portal } },
+  };
+  const { createClient } = load("@supabase/supabase-js");
+  const service = createClient("https://db.example", "mock");
+  const db = mock.method(globalThis, "fetch", async (url) => {
+    const params = new URL(url).searchParams;
+    assert.equal(params.get("organization_id"), "eq.qbg");
+    assert.equal(params.get("user_id"), "eq.user-1");
+    assert.equal(params.get("role"), "eq.booth_renter");
+    assert.equal(params.get("status"), "eq.active");
+    return Response.json({ id: "salon-id", weekly_cents: 16500, stripe_customer_id: customer });
+  });
+  const { rentBillingUrl } = importTS("lib/salon/rent.ts", {
+    "server-only": {},
+    "@/lib/seo": { SITE_URL: site },
+    "@/lib/salon/access": { PORTAL_PATH: "/account/salon", salonService: () => service },
+    stripe: class {
+      constructor(key) {
+        assert.equal(key, process.env.STRIPE_SECRET_KEY);
+        return stripe;
+      }
+    },
+  });
+  const start = () => rentBillingUrl(account.user.id, "checkout");
+  assert.equal(await start(), "https://stripe.example/pay");
+  const [session, options] = create.mock.calls[0].arguments;
+  assert.equal(session.mode, "subscription");
+  assert.equal(session.customer, customer);
+  assert.equal(session.subscription_data.metadata.qbg_salon_account, "salon-id");
+  assert.equal(session.subscription_data.transfer_data, undefined);
+  const price = session.line_items[0].price_data;
+  assert.equal(price.unit_amount, 16500);
+  assert.equal(price.currency, "usd");
+  assert.deepEqual(price.recurring, { interval: "week", interval_count: 1 });
+  assert.ok(options.idempotencyKey);
+  previous = { status: "open", url: "https://stripe.example/resume" };
+  assert.equal(await start(), previous.url);
+  subscriptions.push({ status: "past_due" });
+  await assert.rejects(start(), /already exists/);
+  assert.equal(create.mock.callCount(), 1);
+  await rentBillingUrl(account.user.id, "manage");
+  assert.deepEqual(portal.mock.calls[0].arguments[0], { customer, return_url: site + "/account/salon" });
+  assert.equal(db.mock.callCount(), 4);
+});
+
+test("salon roster access is restricted to owners and admins", async () => {
+  const membership = { role: "member" };
+  const { requireSalonManager } = importTS("lib/salon/access.ts", {
+    "server-only": {}, "@/lib/auth": {}, "@/app/supabase/server": {},
+    "next/navigation": { notFound() { throw new Error("Denied"); } },
+    "@/lib/business-dashboard": { getBusinessDashboardContext: async () => ({ membership }) },
+  });
+  for (const role of ["member", "stylist", "booth_renter", "unknown"]) {
+    membership.role = role;
+    await assert.rejects(requireSalonManager(), /Denied/);
+  }
+  for (const role of ["admin", "owner"]) {
+    membership.role = role;
+    assert.equal((await requireSalonManager()).membership.role, role);
+  }
+});
+
 test("dashboard guard requires the configured organization and an allowed role", async () => {
   const shared = {
     "server-only": {},
