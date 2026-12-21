@@ -11,13 +11,14 @@ const christmasAvailable = () => typeof window !== "undefined" && Date.now() < D
 function ChristmasSnow() {
   const { theme } = useTheme();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const banks = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (theme !== "christmas") return;
     let cancelled = false;
     let stop: (() => void) | undefined;
     import("./christmas-snow").then(({ startSnow }) => {
-      if (!cancelled && canvas.current) stop = startSnow(canvas.current);
+      if (!cancelled && canvas.current && banks.current) stop = startSnow(canvas.current, banks.current);
     });
     return () => {
       cancelled = true;
@@ -26,11 +27,18 @@ function ChristmasSnow() {
   }, [theme]);
 
   return (
-    <canvas
-      ref={canvas}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40 hidden size-full christmas:block print:hidden"
-    />
+    <>
+      <canvas
+        ref={canvas}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 hidden h-lvh w-full christmas:block print:hidden"
+      />
+      <div
+        ref={banks}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-40 hidden overflow-hidden christmas:block print:hidden [&>canvas]:absolute"
+      />
+    </>
   );
 }
 

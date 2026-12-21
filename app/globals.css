@@ -104,6 +104,10 @@
   color-scheme: dark;
 }
 
+.christmas body {
+  position: relative;
+}
+
 @layer components {
   .christmas .qbg-lights::after {
     content: "";
