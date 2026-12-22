@@ -1,4 +1,6 @@
 export const limits = { name: 120, email: 254, subject: 160, message: 5000 };
+/** A hidden form field that only automated submissions fill in. */
+export const spamTrap = "referral_note";
 export type ContactMessage = Record<keyof typeof limits, string>;
 
 export function parseContact(input: unknown): ContactMessage | null {

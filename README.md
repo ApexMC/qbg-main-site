@@ -17,15 +17,44 @@ redirect URL list. Email recovery links should open in the browser that requeste
 the reset. The proxy exchanges the authorization code and persists the session.
 Older BlendIQ links with a recovery token pair are still supported.
 
-Stripe Checkout uses the active USD monthly price with lookup key `pro_monthly`.
-Keep the price in `lib/plan.ts` aligned with Stripe. Configure the customer portal
-and subscribe `/api/stripe/webhook` to `checkout.session.completed`,
+BlendIQ checkout uses the active USD monthly price with lookup key `pro_monthly`.
+Keep the price in `lib/plan.ts` aligned with Stripe. Subscribe
+`/api/stripe/webhook` to `checkout.session.completed`,
 `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.paid`.
 Keep the Supabase service key on the server for verified webhook writes and
 salon account administration and billing. The shared `Subscriptions` table
 has a unique constraint on `user_id`.
 
+### Payments stay on this site
+
+Customers pay and manage billing without leaving the site. Do not redirect to
+Stripe-hosted Checkout, the customer portal or hosted invoice pages.
+
+- `components/checkout/CheckoutForm.tsx` renders a Checkout Session
+  (`ui_mode: "custom"`) in place for BlendIQ Pro and booth rent.
+- `/account/billing` and `/account/salon/billing` replace the customer portal.
+  Both use `lib/self-service-billing.ts` for payment methods, invoices, billing
+  details and canceling a BlendIQ plan.
+
+Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the publishable key from the same
+Stripe account and mode as `STRIPE_SECRET_KEY`. It is built into the browser
+code, so rebuild after changing it. Without it, checkout does not open. Register
+the site's domain under
+[payment method domains](https://dashboard.stripe.com/settings/payment_method_domains)
+to offer Apple Pay, Google Pay and Link in the form.
+
+Amazon Pay, Cash App, crypto and Klarna finish on another site, so
+`app/api/checkout/route.ts` leaves them out. Add any other redirect-based method
+to that list before enabling it in Stripe.
+
+`stripe`, `@stripe/stripe-js` and `@stripe/react-stripe-js` must target the same
+Stripe API release. Upgrade them together.
+
 ## Consulting: Stripe Connect OAuth
+
+This is the one flow that leaves the site. Clients must sign in and approve
+access on Stripe's own domain, which cannot be embedded.
+
 
 The consulting connection flow starts at `GET /api/stripe/connect` and returns to
 `GET /api/stripe/connect/callback`. Configure these server environment variables:
@@ -128,31 +157,66 @@ choose **Resend link** to restart setup.
 
 ### Booth rent
 
-Rent is collected only through Stripe subscriptions. Apply
+Rent is billed through Stripe subscriptions and paid by card or in cash. Apply
 `supabase/migrations/20261222022832_contract_rent_billing.sql` when deploying
 this version. It replaces the manual rent ledger, and stops without changing
 anything if that ledger has records.
 
-1. An owner adds a contract on the renter's page and marks it signed. Its
-   amount and schedule (weekly, biweekly or monthly) set the rent. Signing locks
-   the dates, amount and schedule, and a renter can have one signed contract.
-2. From the contract's start date, the renter opens **Account → Salon portal**
-   (`/account/salon`) and sets up payments. The first charge is due at checkout,
-   and that day sets the billing cycle.
-3. Billing stops on the contract's end date, with a partial last period
+Then apply `supabase/migrations/20261222032642_contract_signing.sql`. It stores
+renters' signatures and must be in place before this version is deployed.
+Apply `supabase/migrations/20261222035214_cash_rent.sql` before deploying as well.
+It adds the cash records that the dashboard reads.
+
+1. An owner adds a contract on the renter's page. Keep it a **Draft** while
+   attaching the PDF, then mark it **Sent**. Its amount and schedule (weekly,
+   biweekly or monthly) set the rent. No email goes out, so let the renter know.
+2. The renter opens **Account → Salon portal** (`/account/salon`), reviews the
+   terms and PDF, and signs by typing their name. If the owner changed either
+   one in the meantime, the renter has to review it again. Signing locks the
+   dates, amount, schedule and PDF, and a renter can have one signed contract.
+   For a contract signed on paper, mark it **Signed** and enter the date instead.
+3. From the contract's start date, the renter sets up payments on the same page.
+   The first charge is due at checkout, and that day sets the billing cycle.
+4. Billing stops on the contract's end date, with a partial last period
    prorated by Stripe. Marking a contract **Ended** cancels its subscription
    immediately without a refund. To change the rent, end the contract and
    sign a new one. The renter then sets up payments again.
 
 Archiving portal access does not end the contract or its payments.
 
-Use QBG's `STRIPE_SECRET_KEY`. In the Stripe customer portal, enable
-payment-method updates and invoice history, and disable plan switching. If
-cancellation is enabled there, renters can stop paying before their contract
-ends. Each renter gets a dedicated Stripe customer.
+#### Cash rent
+
+An owner opens the renter's page and chooses **Collect rent in cash** once the
+signed contract has started. The renter does not need to use the portal, but must
+be on the salon roster. For a new renter the first rent is due that day. A renter
+already paying by card keeps their billing dates, and the card is no longer charged.
+
+Stripe still creates every invoice on the contract's schedule, but charges and
+emails nothing. When the cash arrives, the owner chooses **Record cash payment** on
+the invoice and enters the date received. This also works for a card renter's
+unpaid invoice. It records the full amount only. **Received this month** counts
+the date received and shows how much of it was cash.
+
+Before using cash rent, open **Settings > Billing > Subscriptions and emails** in
+Stripe. Under **Manage invoices sent to customers**, leave past-due subscriptions
+and invoices as they are. If Stripe cancels a subscription because cash is late,
+that renter's rent stops being invoiced.
+
+A cash payment cannot be undone in the dashboard, and the rent ledger treats paid
+invoices as final. Paying an invoice outside Stripe from the Stripe Dashboard is
+also listed as cash, without a record of who took it.
+
+Renters see what they owe in the portal, and can download each invoice once it is
+paid. To return to card payments, the renter adds a card under **Manage booth rent**
+and agrees to automatic charges.
+
+Use QBG's `STRIPE_SECRET_KEY`. Renters pay and manage billing on this site at
+`/account/salon` and `/account/salon/billing`. They cannot cancel there, because
+rent follows the signed contract. Each renter gets a dedicated Stripe customer.
 
 The signed `/api/stripe/webhook` endpoint in the same Stripe account needs:
 
+- `invoice.created`, to list cash rent as soon as it is due.
 - `checkout.session.completed` and `customer.subscription.updated`, to apply
   the contract's end date to the subscription.
 - `invoice.paid`, `invoice.payment_failed`, `invoice.voided` and

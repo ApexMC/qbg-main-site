@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
-import { parseContact } from "@/lib/contact";
+import { parseContact, spamTrap } from "@/lib/contact";
+
+const undelivered = "We couldn’t send your message. Please try again or email support@quantumbeautygroup.com.";
 
 export async function POST(req: Request) {
   if (req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -8,7 +10,10 @@ export async function POST(req: Request) {
   if (Number(req.headers.get("content-length")) > 36_000) {
     return Response.json({ error: "Your message is too long." }, { status: 413 });
   }
-  const fields = parseContact(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  // Say so rather than pretend it was sent, in case a browser extension filled the field for someone.
+  if (body?.[spamTrap]) return Response.json({ error: undelivered }, { status: 400 });
+  const fields = parseContact(body);
   if (!fields)
     return Response.json({ error: "Check each field and enter a valid email address." }, { status: 400 });
 
@@ -47,11 +52,8 @@ export async function POST(req: Request) {
       replyTo: fields.email,
     });
     return Response.json({ ok: true });
-  } catch {
-    console.error("Contact email delivery failed.");
-    return Response.json(
-      { error: "We couldn’t send your message. Please try again or email support@quantumbeautygroup.com." },
-      { status: 502 },
-    );
+  } catch (error) {
+    console.error("Contact email delivery failed.", error);
+    return Response.json({ error: undelivered }, { status: 502 });
   }
 }

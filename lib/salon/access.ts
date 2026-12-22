@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import createServerClient from "@/app/supabase/server";
@@ -53,20 +54,21 @@ export async function getSalonRoster() {
       .eq("organization_id", organizationId).eq("kind", "salon").order("name")
       .returns<{ id: string; name: string }[]>(),
   ]);
-  if (accounts.error || locations.error) throw new Error("Unable to load the salon roster.");
+  if (accounts.error || locations.error) throw new Error("Unable to load the salon roster.", { cause: accounts.error ?? locations.error });
   return { accounts: accounts.data, locations: locations.data, owner: membership.role === "owner" };
 }
 
-export async function mySalonAccount(userId: string) {
+/** Memoized for the current request, so a layout and its page share one lookup. */
+export const mySalonAccount = cache(async (userId: string) => {
   const organizationId = process.env.QBG_ORGANIZATION_ID?.trim();
   if (!organizationId) return null;
   const client = await createServerClient();
   const { data, error } = await client.from("salon_accounts").select(fields)
     .eq("organization_id", organizationId).eq("user_id", userId)
     .eq("status", "active").maybeSingle<SalonAccount>();
-  if (error) throw new Error("Salon access is unavailable.");
+  if (error) throw new Error("Salon access is unavailable.", { cause: error });
   return data;
-}
+});
 
 export async function requireSalonAccount() {
   const user = await requireUser(PORTAL_PATH);

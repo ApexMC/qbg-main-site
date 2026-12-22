@@ -16,6 +16,7 @@ export async function getBillingAccount() {
   return {
     user,
     customerId: data?.stripe_customer_id,
+    subscriptionId: data?.stripe_subscription_id,
     hasSubscription: Boolean(
       data?.stripe_subscription_id && !["canceled", "incomplete_expired"].includes(data.status),
     ),

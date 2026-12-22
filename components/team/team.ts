@@ -25,7 +25,7 @@ export const team: TeamMember[] = [
     img: "https://srsntfksbi7e9pli.public.blob.vercel-storage.com/images/headshots/Lyn_Headshot3.png",
     slug: "lyn",
     bio: "Hello Friends! I’m Lyn and I’m so blessed I have this opportunity to provide you with all things skincare, beauty, and anything glitz and glam to help you grow the self confidence that you want for this industry!\n\nBeauty will forever and always have my heart and I cannot wait to see all of the learning moments we have together! We are so lucky to have you here!",
-    education: ["Licensed Cosmetologist", "Licensed Esthetician ", "Licensed Beauty Culture Educator", "The Salon Professional Academy - Graduate"]
+    education: ["Licensed Cosmetologist", "Licensed Esthetician", "Licensed Beauty Culture Educator", "The Salon Professional Academy - Graduate"]
   },
   {
     name: "LaDonna Minnis",

@@ -22,6 +22,8 @@ export type RentTotals = {
   outstanding_cents: number;
   overdue_cents: number;
   received_cents: number;
+  /** The part of `received_cents` that was paid in cash. */
+  received_cash_cents: number;
   contracts_ending: number;
 };
 
@@ -51,6 +53,7 @@ export type RentInvoice = {
   amount_cents: number;
   status: "open" | "paid" | "uncollectible" | "void";
   paid_on: string | null;
+  paid_with: "card" | "cash" | null;
 };
 
 export type RentalContract = {
@@ -60,6 +63,8 @@ export type RentalContract = {
   starts_on: string;
   ends_on: string | null;
   signed_on: string | null;
+  /** The name the renter typed in the salon portal. Null for a contract signed on paper. */
+  signed_name: string | null;
   amount_cents: number;
   cadence: (typeof RENT_CADENCES)[number];
   notes: string | null;
@@ -72,9 +77,10 @@ export function summarizeLocationRent(locations: readonly RentTotals[]): RentTot
       outstanding_cents: total.outstanding_cents + location.outstanding_cents,
       overdue_cents: total.overdue_cents + location.overdue_cents,
       received_cents: total.received_cents + location.received_cents,
+      received_cash_cents: total.received_cash_cents + location.received_cash_cents,
       contracts_ending: total.contracts_ending + location.contracts_ending,
     }),
-    { active_renters: 0, outstanding_cents: 0, overdue_cents: 0, received_cents: 0, contracts_ending: 0 },
+    { active_renters: 0, outstanding_cents: 0, overdue_cents: 0, received_cents: 0, received_cash_cents: 0, contracts_ending: 0 },
   );
 }
 

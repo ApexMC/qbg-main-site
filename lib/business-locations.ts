@@ -11,7 +11,7 @@ import {
 } from "@/lib/booth-rentals";
 
 const LOCATION_FIELDS =
-  "id, name, kind, address, active_renters, outstanding_cents, overdue_cents, received_cents, contracts_ending";
+  "id, name, kind, address, active_renters, outstanding_cents, overdue_cents, received_cents, received_cash_cents, contracts_ending";
 const RENTER_FIELDS =
   "id, name, booth, email, phone, status, notes, outstanding_cents, overdue_cents";
 
@@ -123,14 +123,14 @@ export async function getRenterRecords({ supabase, organizationId, location, ren
   const [invoices, contracts] = await Promise.all([
     readRows(
       (offset, limit) =>
-        renterRecords("booth_rent_invoices", "id, due_on, amount_cents, status, paid_on", "due_on")
+        renterRecords("booth_rent_invoices", "id, due_on, amount_cents, status, paid_on, paid_with", "due_on")
           .range(offset, offset + limit - 1)
           .returns<RentInvoice[]>(),
       "Unable to load rent payments.",
     ),
     readRows(
       (offset, limit) =>
-        renterRecords("booth_rental_contracts", "id, title, status, starts_on, ends_on, signed_on, amount_cents, cadence, notes", "starts_on")
+        renterRecords("booth_rental_contracts", "id, title, status, starts_on, ends_on, signed_on, signed_name, amount_cents, cadence, notes", "starts_on")
           .range(offset, offset + limit - 1)
           .returns<RentalContract[]>(),
       "Unable to load rental contracts.",

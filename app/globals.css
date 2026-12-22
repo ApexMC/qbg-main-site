@@ -189,6 +189,29 @@
   }
 }
 
+/* Disclosures push what's below them into place instead of jumping, and close faster than
+   they open. Browsers that can't animate to an automatic height open them at once. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    details { interpolate-size: allow-keywords; }
+    details::details-content {
+      height: 0;
+      overflow: clip;
+      overflow-clip-margin: 4px; /* Leaves room for focus rings. */
+      opacity: 0;
+      transition:
+        height 150ms ease-out,
+        opacity 150ms ease-out,
+        content-visibility 150ms allow-discrete;
+    }
+    details[open]::details-content {
+      height: auto;
+      opacity: 1;
+      transition-duration: 200ms;
+    }
+  }
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0) rotate(0); }
   50% { transform: translateY(-10px) rotate(2deg); }

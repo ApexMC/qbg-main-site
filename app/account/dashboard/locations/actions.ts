@@ -20,8 +20,9 @@ import {
   RENT_CADENCES,
   RENTER_STATUSES,
   salonToday,
+  type RentalContract,
 } from "@/lib/booth-rentals";
-import { syncRentBilling } from "@/lib/salon/rent";
+import { recordRentCash, startCashRent, syncRentBilling } from "@/lib/salon/rent";
 
 export type FormResult = { error?: string; success?: string };
 
@@ -166,11 +167,11 @@ export async function saveContract(
   locationId: string, renterId: string, contractId: string | null, _: FormResult, form: FormData,
 ): Promise<FormResult> {
   const { supabase, organizationId, location, renter } = await requireBoothRenter(locationId, renterId);
-  let ended = false;
+  let status: RentalContract["status"];
   try {
     if (contractId && !isDashboardId(contractId)) throw new ValidationError("Choose a valid contract.");
     const fields = contractFields(form);
-    ended = fields.status === "ended";
+    status = fields.status;
     const table = supabase.from("booth_rental_contracts");
     const scope = { organization_id: organizationId, location_id: location.id, renter_id: renter.id };
     const query = contractId
@@ -185,7 +186,7 @@ export async function saveContract(
     return saveError(error, "Couldn’t save the contract. Try again.");
   }
   refreshDashboards(location.id, renter.id);
-  if (contractId && ended) {
+  if (contractId && status === "ended") {
     try {
       await syncRentBilling(contractId);
     } catch (error) {
@@ -193,5 +194,41 @@ export async function saveContract(
     }
     return { success: "Contract ended. No more rent will be charged." };
   }
+  if (status === "sent") return { success: "Contract sent. The renter can review and sign it in their salon portal." };
   return { success: contractId ? "Contract updated." : "Contract added. You can attach a PDF below." };
+}
+
+export async function collectRentInCash(locationId: string, renterId: string): Promise<FormResult> {
+  const { location, renter } = await requireBoothRenter(locationId, renterId);
+  try {
+    await startCashRent(renter.id);
+  } catch (error) {
+    return saveError(error, "Couldn’t finish setting up cash rent. Check that the renter is on the salon roster and their signed contract has started, then try again.");
+  }
+  refreshDashboards(location.id, renter.id);
+  return { success: "Rent is now collected in cash." };
+}
+
+export async function recordCashPayment(
+  locationId: string, renterId: string, invoiceId: string, cents: number, _: FormResult, form: FormData,
+): Promise<FormResult> {
+  const { user, supabase, organizationId, location, renter } = await requireBoothRenter(locationId, renterId);
+  let result: Awaited<ReturnType<typeof recordRentCash>>;
+  try {
+    const receivedOn = date(form, "received_on", "date received", true);
+    if (receivedOn > salonToday()) throw new ValidationError("The date received must be today or earlier.");
+    if (form.get("received") !== "on") throw new ValidationError("Confirm that you received the full amount.");
+    // The invoice id comes from the browser, so check that it is this renter's.
+    const { data, error } = await supabase.from("booth_rent_invoices").select("id")
+      .match({ organization_id: organizationId, location_id: location.id, renter_id: renter.id, id: invoiceId }).maybeSingle();
+    if (error) throw error;
+    requireChanged(data);
+    result = await recordRentCash(invoiceId, { cents, receivedOn, recordedBy: user.id });
+  } catch (error) {
+    return saveError(error, "Couldn’t record the payment. Reload the page to check the invoice before trying again.");
+  }
+  refreshDashboards(location.id, renter.id);
+  return result === "recorded"
+    ? { success: "Cash payment recorded." }
+    : { error: "This invoice has changed. Check its status and amount before recording a payment." };
 }

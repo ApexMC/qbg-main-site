@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { PRO_LOOKUP_KEY } from "@/lib/plan";
-import { syncRentBilling } from "@/lib/salon/rent";
+import { syncRentBilling, syncRentInvoice } from "@/lib/salon/rent";
 
 export async function POST(req: Request) {
   const signature = req.headers.get("stripe-signature");
@@ -29,34 +29,18 @@ export async function POST(req: Request) {
   const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   try {
     if (
+      event.type === "invoice.created" ||
       event.type === "invoice.paid" ||
       event.type === "invoice.payment_failed" ||
       event.type === "invoice.voided" ||
       event.type === "invoice.marked_uncollectible"
     ) {
-      const contract = event.data.object.parent?.subscription_details?.metadata?.qbg_contract;
-      if (!contract) return received();
-      // Stripe can deliver events out of order. Read current state before persisting.
-      const invoice = await stripe.invoices.retrieve(event.data.object.id);
-      const paid = invoice.status === "paid";
-      // Rent starts with the first successful payment, so a declined or
-      // abandoned checkout is not unpaid rent.
-      if (invoice.total <= 0 || (!paid && invoice.billing_reason === "subscription_create")) return received();
-      const customer = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
-      const start = invoice.lines.data[0]?.period.start;
-      const paidAt = invoice.status_transitions.paid_at;
-      if (!customer || !start || (paid && !paidAt) || invoice.currency !== "usd")
-        throw new Error("Invalid booth rent invoice.");
-      const { error } = await supabase.rpc("record_rent_invoice", {
-        contract,
-        customer,
-        invoice: invoice.id,
-        state: invoice.status,
-        cents: invoice.total,
-        period_start: new Date(start * 1000).toISOString(),
-        paid_at: paid && paidAt ? new Date(paidAt * 1000).toISOString() : null,
-      });
-      if (error) throw error;
+      const { id, parent, collection_method } = event.data.object;
+      if (!parent?.subscription_details?.metadata?.qbg_contract) return received();
+      // Card rent is listed once Stripe has tried the card.
+      if (event.type === "invoice.created" && collection_method !== "send_invoice") return received();
+      // Stripe can deliver events out of order, so this reads the invoice's current state.
+      await syncRentInvoice(id);
       return received();
     }
     let subscriptionId: string;
@@ -85,8 +69,8 @@ export async function POST(req: Request) {
     const subscription = await stripe.subscriptions.retrieve(subscriptionId);
     const contract = subscription.metadata?.qbg_contract;
     if (contract) {
-      // Checkout cannot set an end date, and renters can resume a canceled
-      // subscription in the billing portal. Reapply the contract's end each time.
+      // Checkout cannot set an end date, and a canceled subscription can be
+      // resumed in the Stripe Dashboard. Reapply the contract's end each time.
       await syncRentBilling(contract);
       return received();
     }
@@ -127,8 +111,8 @@ export async function POST(req: Request) {
       if (error) throw error;
     }
     return received();
-  } catch {
-    console.error("Subscription sync failed", event.id);
+  } catch (error) {
+    console.error("Subscription sync failed", event.id, error);
     return new Response("Subscription sync failed", { status: 500 });
   }
 }

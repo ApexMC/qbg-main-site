@@ -24,10 +24,6 @@ export function normalizeRole(role: unknown) {
     .toLowerCase();
 }
 
-export function formatRole(role: string) {
-  return role ? role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " ") : "Unassigned";
-}
-
 /** Keep the organization join under the same user-scoped RLS policies.
  * A failed query must not look like an empty list of memberships. */
 export const getMyMemberships = cache(async (): Promise<OrganizationMembership[]> => {

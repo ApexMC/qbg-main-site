@@ -18,15 +18,16 @@ const methods = [
   { value: "password", label: "Set an initial password", Icon: KeyRound },
 ];
 
-export function OnboardingForm({ locations, locationId, owner }: {
+export function OnboardingForm({ locations, locationId, owner, onOptimistic }: {
   locations: { id: string; name: string }[];
   locationId?: string;
   owner: boolean;
+  onOptimistic: (form: FormData) => void;
 }) {
   const [role, setRole] = useState(locationId ? "booth_renter" : "stylist");
   const [method, setMethod] = useState("email");
   return (
-    <ActionForm action={createSalonAccount} submitLabel={method === "email" ? "Send invitation" : "Create account"} resetOnSuccess>
+    <ActionForm action={createSalonAccount} submitLabel={method === "email" ? "Send invitation" : "Create account"} resetOnSuccess onOptimistic={onOptimistic}>
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="mb-2 text-sm font-semibold">Portal role</legend>
         {roles.map(({ value, label, Icon }) => (
@@ -57,7 +58,7 @@ export function OnboardingForm({ locations, locationId, owner }: {
                 : "Ask an owner to add a salon location first."}
             </p>}
             <p className="col-span-2 font-normal text-muted-foreground">
-              Next, {owner ? "add" : "ask an owner to add"} a signed contract to the renter’s page. It sets their rent and payment schedule.
+              Next, {owner ? "add" : "ask an owner to add"} a contract to the renter’s page and mark it Sent. The renter signs it in their salon portal, and it sets their rent and payment schedule.
             </p>
           </>
         )}
