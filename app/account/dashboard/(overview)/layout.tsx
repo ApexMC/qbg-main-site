@@ -1,10 +1,7 @@
-import Link from "next/link";
-import { ArrowRight, Users } from "lucide-react";
 import { DashboardBackLink } from "@/components/business-dashboard/dashboard-ui";
 import { Badge } from "@/components/ui/badge";
 import { getDisplayName } from "@/lib/auth";
 import { requireBusinessDashboardAccess } from "@/lib/business-dashboard";
-import { managesSalon, ROSTER_PATH } from "@/lib/salon/access";
 import { formatRole } from "@/lib/utils";
 
 export default async function BusinessDashboardLayout({ children }: { children: React.ReactNode }) {
@@ -23,16 +20,6 @@ export default async function BusinessDashboardLayout({ children }: { children: 
           <Badge className="self-start sm:self-auto">{formatRole(membership.role)}</Badge>
         </header>
 
-        {managesSalon(membership.role) && (
-          <Link href={ROSTER_PATH} className="mt-7 flex items-center gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary">
-            <Users className="size-6 shrink-0 text-primary" aria-hidden />
-            <div className="flex-1">
-              <h2 className="text-xl font-bold">Salon onboarding</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Invite stylists and booth renters and manage portal access.</p>
-            </div>
-            <ArrowRight className="size-5 shrink-0" aria-hidden />
-          </Link>
-        )}
         {children}
       </div>
     </main>

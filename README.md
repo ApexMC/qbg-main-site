@@ -141,10 +141,12 @@ contracts and rent payments. Rent is in USD, and uploaded PDFs can be up to
 ### Salon onboarding
 
 Apply `supabase/migrations/20261221002913_salon_portal.sql` after the locations
-migration when rolling out this version. It moves new renter creation to
-**Business dashboard → Salon onboarding** (`/account/dashboard/salon`).
-QBG owners and admins can invite stylists and booth renters. Set up a salon
-location before inviting renters. Use the email on an existing rental record
+migration when rolling out this version. It moves new renter creation to the
+salon onboarding page (`/account/dashboard/salon`). Owners reach it by opening a
+salon in **Locations** and choosing **Onboard a booth renter**. The page accepts
+QBG owners and admins, who can invite stylists and booth renters, but admins
+can't open locations, so they need the direct URL. Set up a salon location
+before inviting renters. Use the email on an existing rental record
 at that location to retain its ledger and agreements.
 
 Configure `NEXT_PUBLIC_SITE_URL` with the site's HTTPS origin and set the

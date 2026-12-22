@@ -34,7 +34,7 @@ export function salonService() {
   });
 }
 
-export function managesSalon(role: string) {
+function managesSalon(role: string) {
   return role === "owner" || role === "admin";
 }
 

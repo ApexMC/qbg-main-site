@@ -16,7 +16,6 @@ export default async function BusinessDashboardPage() {
   const context = await getBusinessDashboardContext();
   const { role } = context.membership;
   if (role === "owner") return <LocationsCard locations={await getBusinessLocations(context)} />;
-  if (role !== "member") return null;
   return (
     <section aria-labelledby="data-views-heading" className="mt-10 rounded-xl border border-dashed border-border py-6">
       <h2 id="data-views-heading" className="sr-only">Data views</h2>
