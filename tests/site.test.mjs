@@ -154,6 +154,7 @@ function billingRoute(file, user, services) {
       }
     },
     "@supabase/supabase-js": { createClient: () => services.db },
+    "@/lib/salon/rent": { syncRentBilling: services?.syncRentBilling },
   }).POST;
 }
 test("checkout rejects missing users, invalid plans, mismatched prices and duplicate subscriptions", async () => {
@@ -293,14 +294,13 @@ test("salon invitations omit the password and immediate sign-in validates the ad
   form.set("email", account.user.email);
   form.set("role", "booth_renter");
   form.set("location_id", location);
-  form.set("weekly", "175");
   form.set("method", "email");
   const invitation = await createSalonAccount({}, form);
   assert.equal("password" in logins[0], false);
   assert.equal(logins[0].email_confirm, false);
   assert.equal(logins[0].app_metadata.qbg_salon_invite, "qbg");
   assert.equal(saved[0].activated_at, null);
-  assert.equal(saved[0].weekly_cents, 17500);
+  assert.equal(saved[0].location_id, location);
   assert.deepEqual(invitePending.mock.calls[0].arguments, ["qbg", "salon-id"]);
   assert.match(invitation.error, /Resend link/);
 
@@ -387,53 +387,92 @@ test("setup links survive delivery errors, rotate, expire and allow only one pas
   assert.match((await finishSetup({}, form)).error, /expired/);
 });
 
-test("paid rent invoices use the rental ledger and never write a BlendIQ subscription", async () => {
+test("rent invoices record Stripe's current state and never write a BlendIQ subscription", async () => {
   const invoice = {
-    id: "in_week", status: "paid", customer: "cus_booth", amount_paid: 16500, currency: "usd",
+    id: "in_rent", status: "paid", customer: "cus_booth", total: 16500, currency: "usd", billing_reason: "subscription_cycle",
     status_transitions: { paid_at: 1700000001 },
     lines: { data: [{ period: { start: 1700000000 } }] },
-    parent: { subscription_details: { metadata: { qbg_salon_account: "salon-id" } } },
   };
+  const parent = { subscription_details: { metadata: { qbg_contract: "contract-1" } } };
+  const event = { type: "invoice.paid", data: { object: { id: invoice.id, parent } } };
   const rpc = mock.fn(async () => ({ error: null }));
+  const retrieve = mock.fn(async () => invoice);
   const handler = billingRoute("stripe/webhook", null, {
-    webhooks: { constructEvent: () => ({ type: "invoice.paid", data: { object: invoice } }) },
-    db: { rpc },
+    webhooks: { constructEvent: () => event }, invoices: { retrieve }, db: { rpc },
+  });
+  const notify = async () => (await handler(post({}, { "stripe-signature": "test" }))).status;
+  const paid = {
+    contract: "contract-1", customer: "cus_booth", invoice: "in_rent", state: "paid", cents: 16500,
+    period_start: new Date(1700000000000).toISOString(), paid_at: new Date(1700000001000).toISOString(),
+  };
+  assert.equal(await notify(), 200);
+  assert.deepEqual(rpc.mock.calls[0].arguments, ["record_rent_invoice", paid]);
+
+  // A failed attempt delivered after the payment still records it as paid.
+  event.type = "invoice.payment_failed";
+  assert.equal(await notify(), 200);
+  assert.deepEqual(rpc.mock.calls[1].arguments[1], paid);
+
+  invoice.status = "open";
+  invoice.status_transitions.paid_at = null;
+  assert.equal(await notify(), 200);
+  assert.deepEqual(rpc.mock.calls[2].arguments[1], { ...paid, state: "open", paid_at: null });
+
+  // A card declined at checkout never started the rent.
+  invoice.billing_reason = "subscription_create";
+  assert.equal(await notify(), 200);
+  assert.equal(rpc.mock.callCount(), 3);
+
+  // BlendIQ invoices are ignored, and database failures ask Stripe to retry.
+  event.data.object.parent = null;
+  assert.equal(await notify(), 200);
+  assert.equal(retrieve.mock.callCount(), 4);
+  event.data.object.parent = parent;
+  invoice.billing_reason = "subscription_cycle";
+  rpc.mock.mockImplementation(async () => ({ error: { code: "P0002" } }));
+  mock.method(console, "error", () => {});
+  assert.equal(await notify(), 500);
+});
+
+test("rent subscription events apply the contract's end instead of a BlendIQ plan", async () => {
+  const event = {
+    type: "checkout.session.completed",
+    data: { object: { mode: "subscription", subscription: "sub_rent", metadata: { qbg_contract: "contract-1" } } },
+  };
+  const syncRentBilling = mock.fn(async () => {});
+  const handler = billingRoute("stripe/webhook", null, {
+    webhooks: { constructEvent: () => event }, syncRentBilling,
+    subscriptions: { retrieve: async (id) => ({ id, metadata: { qbg_contract: "contract-1" }, items: { data: [] } }) },
+    db: { from() { assert.fail("Rent must not update Subscriptions"); } },
   });
   const notify = () => handler(post({}, { "stripe-signature": "test" }));
   assert.equal((await notify()).status, 200);
-  assert.deepEqual(rpc.mock.calls[0].arguments, ["record_booth_invoice", {
-    account_id: "salon-id", customer_id: "cus_booth", invoice_id: "in_week", cents: 16500,
-    period_start: new Date(1700000000000).toISOString(), paid_at: new Date(1700000001000).toISOString(),
-  }]);
-  invoice.parent = null;
+  event.type = "customer.subscription.updated";
+  event.data.object = { id: "sub_rent" };
   assert.equal((await notify()).status, 200);
-  assert.equal(rpc.mock.callCount(), 1);
+  assert.deepEqual(syncRentBilling.mock.calls.map((call) => call.arguments), [["contract-1"], ["contract-1"]]);
 });
 
-test("rent checkout and management use the active renter's QBG customer, weekly rate and existing session", async () => {
+const booth = importTS("lib/booth-rentals.ts");
+const shiftDay = (days) => new Date(Date.parse(booth.salonToday()) + days * 864e5).toISOString().slice(0, 10);
+
+// Run lib/salon/rent.ts against in-memory rows and a fake Stripe client.
+function rentBilling(rows, stripe) {
   process.env.QBG_ORGANIZATION_ID = "qbg";
-  const customer = "cus_rent";
-  let previous;
-  const subscriptions = [];
-  const create = mock.fn(async () => ({ url: "https://stripe.example/pay" }));
-  const portal = mock.fn(async () => ({ url: "https://stripe.example/portal" }));
-  const stripe = {
-    checkout: { sessions: { create, list: async () => ({ data: previous ? [previous] : [] }) } },
-    subscriptions: { list: async () => ({ data: subscriptions }) },
-    billingPortal: { sessions: { create: portal } },
-  };
   const { createClient } = load("@supabase/supabase-js");
   const service = createClient("https://db.example", "mock");
-  const db = mock.method(globalThis, "fetch", async (url) => {
-    const params = new URL(url).searchParams;
-    assert.equal(params.get("organization_id"), "eq.qbg");
-    assert.equal(params.get("user_id"), "eq.user-1");
-    assert.equal(params.get("role"), "eq.booth_renter");
-    assert.equal(params.get("status"), "eq.active");
-    return Response.json({ id: "salon-id", weekly_cents: 16500, stripe_customer_id: customer });
+  const queries = [];
+  mock.method(globalThis, "fetch", async (url, request) => {
+    const { pathname, searchParams } = new URL(url);
+    const row = rows[pathname.split("/").at(-1)];
+    queries.push(Object.fromEntries(searchParams));
+    // .single() asks PostgREST for one object rather than a list.
+    const single = new Headers(request.headers).get("Accept")?.includes("vnd.pgrst.object");
+    return Response.json(single ? row : row ? [row] : []);
   });
-  const { rentBillingUrl } = importTS("lib/salon/rent.ts", {
+  const billing = importTS("lib/salon/rent.ts", {
     "server-only": {},
+    "@/lib/booth-rentals": booth,
     "@/lib/seo": { SITE_URL: site },
     "@/lib/salon/access": { PORTAL_PATH: "/account/salon", salonService: () => service },
     stripe: class {
@@ -443,26 +482,162 @@ test("rent checkout and management use the active renter's QBG customer, weekly 
       }
     },
   });
+  return { ...billing, queries };
+}
+
+test("rent checkout bills the signed contract's amount and schedule", async () => {
+  const customer = "cus_rent";
+  const contract = { id: "contract-1", starts_on: shiftDay(-1), ends_on: null, amount_cents: 65000, cadence: "monthly" };
+  const rows = { salon_accounts: { id: "salon-id", renter_id: "renter-1", stripe_customer_id: customer }, booth_rental_contracts: contract };
+  let previous;
+  const subscriptions = [];
+  const create = mock.fn(async () => ({ url: "https://stripe.example/pay" }));
+  const expire = mock.fn(async () => ({}));
+  const portal = mock.fn(async () => ({ url: "https://stripe.example/portal" }));
+  const { rentBillingUrl, queries } = rentBilling(rows, {
+    checkout: { sessions: { create, expire, list: async () => ({ data: previous ? [previous] : [] }) } },
+    subscriptions: { list: async () => ({ data: subscriptions }) },
+    billingPortal: { sessions: { create: portal } },
+  });
   const start = () => rentBillingUrl(account.user.id, "checkout");
-  assert.equal(await start(), "https://stripe.example/pay");
-  const [session, options] = create.mock.calls[0].arguments;
-  assert.equal(session.mode, "subscription");
-  assert.equal(session.customer, customer);
-  assert.equal(session.subscription_data.metadata.qbg_salon_account, "salon-id");
-  assert.equal(session.subscription_data.transfer_data, undefined);
-  const price = session.line_items[0].price_data;
-  assert.equal(price.unit_amount, 16500);
-  assert.equal(price.currency, "usd");
-  assert.deepEqual(price.recurring, { interval: "week", interval_count: 1 });
-  assert.ok(options.idempotencyKey);
-  previous = { status: "open", url: "https://stripe.example/resume" };
+
+  const schedules = {
+    weekly: { interval: "week", interval_count: 1 },
+    biweekly: { interval: "week", interval_count: 2 },
+    monthly: { interval: "month", interval_count: 1 },
+  };
+  for (const [cadence, recurring] of Object.entries(schedules)) {
+    contract.cadence = cadence;
+    assert.equal(await start(), "https://stripe.example/pay");
+    const [session, options] = create.mock.calls.at(-1).arguments;
+    assert.equal(session.mode, "subscription");
+    assert.equal(session.customer, customer);
+    assert.equal(session.subscription_data.metadata.qbg_contract, "contract-1");
+    assert.equal(session.line_items[0].price_data.unit_amount, 65000);
+    assert.equal(session.line_items[0].price_data.currency, "usd");
+    assert.deepEqual(session.line_items[0].price_data.recurring, recurring);
+    assert.match(options.idempotencyKey, /contract-1/);
+  }
+  const [accounts, contracts] = queries;
+  assert.equal(accounts.organization_id, "eq.qbg");
+  assert.equal(accounts.user_id, "eq.user-1");
+  assert.equal(accounts.role, "eq.booth_renter");
+  assert.equal(accounts.status, "eq.active");
+  assert.equal(contracts.renter_id, "eq.renter-1");
+  assert.equal(contracts.status, "eq.signed");
+  assert.match(contracts.or, new RegExp(`ends_on\\.gte\\.${booth.salonToday()}`));
+
+  // Resume checkout for this contract, but never one with an earlier contract's terms.
+  previous = { id: "cs_1", status: "open", url: "https://stripe.example/resume", metadata: { qbg_contract: "contract-1" } };
   assert.equal(await start(), previous.url);
+  assert.equal(create.mock.callCount(), 3);
+  previous.metadata.qbg_contract = "contract-0";
+  assert.equal(await start(), "https://stripe.example/pay");
+  assert.deepEqual(expire.mock.calls[0].arguments, ["cs_1"]);
+
   subscriptions.push({ status: "past_due" });
   await assert.rejects(start(), /already exists/);
-  assert.equal(create.mock.callCount(), 1);
+  subscriptions.pop();
+  contract.starts_on = shiftDay(1);
+  await assert.rejects(start(), /signed contract/);
+  rows.booth_rental_contracts = null;
+  await assert.rejects(start(), /signed contract/);
+  assert.equal(create.mock.callCount(), 4);
+  // Past renters can still open their invoices.
   await rentBillingUrl(account.user.id, "manage");
   assert.deepEqual(portal.mock.calls[0].arguments[0], { customer, return_url: site + "/account/salon" });
-  assert.equal(db.mock.callCount(), 4);
+});
+
+test("ending a contract stops its Stripe payments and an end date schedules the stop", async () => {
+  const contract = { renter_id: "renter-1", status: "signed", ends_on: null };
+  const rows = { booth_rental_contracts: contract, salon_accounts: { stripe_customer_id: "cus_rent" } };
+  const subscription = { id: "sub_1", status: "active", metadata: { qbg_contract: "contract-1" }, cancel_at: null, cancel_at_period_end: false };
+  const sessions = [
+    { id: "cs_same", metadata: { qbg_contract: "contract-1" } }, { id: "cs_other", metadata: { qbg_contract: "contract-2" } },
+  ];
+  const cancel = mock.fn(async () => ({}));
+  const update = mock.fn(async () => ({}));
+  const expire = mock.fn(async () => ({}));
+  const { syncRentBilling } = rentBilling(rows, {
+    checkout: { sessions: { list: async () => ({ data: sessions }), expire } },
+    subscriptions: { list: async () => ({ data: [subscription] }), cancel, update },
+  });
+
+  await syncRentBilling("contract-1");
+  assert.equal(update.mock.callCount() + cancel.mock.callCount(), 0);
+
+  contract.ends_on = "2099-06-30";
+  await syncRentBilling("contract-1");
+  const cancel_at = Date.parse("2099-07-01T05:00:00Z") / 1000;
+  assert.deepEqual(update.mock.calls[0].arguments, ["sub_1", { cancel_at, proration_behavior: "none" }]);
+  // Repeated events, and a renter's own earlier cancellation, leave Stripe alone.
+  for (const existing of [cancel_at, cancel_at - 86400]) {
+    subscription.cancel_at = existing;
+    await syncRentBilling("contract-1");
+  }
+  assert.equal(update.mock.callCount(), 1);
+  assert.equal(expire.mock.callCount() + cancel.mock.callCount(), 0);
+
+  contract.status = "ended";
+  await syncRentBilling("contract-2");
+  assert.equal(cancel.mock.callCount(), 0);
+  await syncRentBilling("contract-1");
+  assert.deepEqual(cancel.mock.calls[0].arguments, ["sub_1"]);
+  assert.deepEqual(expire.mock.calls.map((call) => call.arguments[0]), ["cs_other", "cs_same"]);
+
+  // Resuming in the billing portal cannot outlast the contract.
+  Object.assign(contract, { status: "signed", ends_on: shiftDay(-2) });
+  subscription.cancel_at = null;
+  await syncRentBilling("contract-1");
+  assert.equal(cancel.mock.callCount(), 2);
+  rows.salon_accounts = null;
+  await syncRentBilling("contract-1");
+  assert.equal(cancel.mock.callCount(), 2);
+});
+
+test("saving a contract explains locked terms and reports when Stripe could not be stopped", async () => {
+  const id = "00000000-0000-4000-8000-000000000002";
+  let result = { data: { id }, error: null };
+  const query = { select: () => query, match: () => query, maybeSingle: async () => result };
+  const supabase = { from: () => ({ update: () => query, insert: () => query }) };
+  const syncRentBilling = mock.fn(async () => {});
+  const { saveContract } = importTS("app/account/dashboard/locations/actions.ts", {
+    "next/cache": { revalidatePath() {} },
+    "next/navigation": {},
+    "@/lib/business-dashboard": { BUSINESS_DASHBOARD_PATH: "/dashboard" },
+    "@/lib/business-locations": {
+      locationPath: () => "/location", renterPath: () => "/renter",
+      requireBoothRenter: async () => ({ supabase, organizationId: "qbg", location: { id }, renter: { id } }),
+    },
+    "@/lib/booth-rentals": booth,
+    "@/lib/salon/rent": { syncRentBilling },
+  });
+  const form = new FormData();
+  for (const [name, value] of Object.entries({
+    title: "Booth", status: "signed", starts_on: "2026-12-01", signed_on: "2026-12-01", amount: "650", cadence: "monthly",
+  })) form.set(name, value);
+  const save = () => saveContract(id, id, id, {}, form);
+  assert.ok((await save()).success);
+  assert.equal(syncRentBilling.mock.callCount(), 0);
+
+  result = { data: null, error: { code: "23505" } };
+  assert.match((await save()).error, /already has a signed contract/);
+  result = { data: null, error: { code: "23514" } };
+  assert.match((await save()).error, /locked/);
+  form.set("cadence", "other");
+  assert.match((await save()).error, /rent schedule/);
+  form.set("cadence", "monthly");
+  form.set("amount", "0.49");
+  assert.match((await save()).error, /\$0\.50/);
+  form.set("amount", "650");
+
+  result = { data: { id }, error: null };
+  form.set("status", "ended");
+  assert.match((await save()).success, /No more rent/);
+  assert.deepEqual(syncRentBilling.mock.calls[0].arguments, [id]);
+  syncRentBilling.mock.mockImplementation(async () => { throw new Error("Stripe down"); });
+  mock.method(console, "error", () => {});
+  assert.match((await save()).error, /Save it again/);
 });
 
 test("salon roster access is restricted to owners and admins", async () => {

@@ -7,8 +7,7 @@ import {
   type BoothRenter,
   type BusinessLocation,
   type RentalContract,
-  type RentCharge,
-  type RentPayment,
+  type RentInvoice,
 } from "@/lib/booth-rentals";
 
 const LOCATION_FIELDS =
@@ -121,19 +120,12 @@ export async function getRenterRecords({ supabase, organizationId, location, ren
       .order(dateField, { ascending: false })
       .order("id");
 
-  const [charges, payments, contracts] = await Promise.all([
+  const [invoices, contracts] = await Promise.all([
     readRows(
       (offset, limit) =>
-        renterRecords("booth_rent_charges", "id, due_on, amount_cents, paid_cents, memo, voided_at", "due_on")
+        renterRecords("booth_rent_invoices", "id, due_on, amount_cents, status, paid_on", "due_on")
           .range(offset, offset + limit - 1)
-          .returns<RentCharge[]>(),
-      "Unable to load rent charges.",
-    ),
-    readRows(
-      (offset, limit) =>
-        renterRecords("booth_rent_payments", "id, charge_id, paid_on, amount_cents, method, reference, stripe_invoice_id, voided_at", "paid_on")
-          .range(offset, offset + limit - 1)
-          .returns<RentPayment[]>(),
+          .returns<RentInvoice[]>(),
       "Unable to load rent payments.",
     ),
     readRows(
@@ -153,5 +145,5 @@ export async function getRenterRecords({ supabase, organizationId, location, ren
       )
     : [];
 
-  return { charges, payments, contracts, attachedPdfs: new Set(pdfs.map(({ name }) => name)) };
+  return { invoices, contracts, attachedPdfs: new Set(pdfs.map(({ name }) => name)) };
 }

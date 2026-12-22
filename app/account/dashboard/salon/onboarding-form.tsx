@@ -56,9 +56,9 @@ export function OnboardingForm({ locations, locationId, owner }: {
               {owner ? <Link href="/account/dashboard" className="underline">Set up a salon in Locations first.</Link>
                 : "Ask an owner to add a salon location first."}
             </p>}
-            <label className="col-span-2">Weekly rent (USD)
-              <Input className="mt-1.5" name="weekly" type="number" min="0.50" max="999999.99" step="0.01" inputMode="decimal" required />
-            </label>
+            <p className="col-span-2 font-normal text-muted-foreground">
+              Next, {owner ? "add" : "ask an owner to add"} a signed contract to the renter’s page. It sets their rent and payment schedule.
+            </p>
           </>
         )}
       </div>

@@ -37,7 +37,7 @@ export function RentMetrics({ totals }: { totals: RentTotals }) {
 
 export function RecordStatus({ status }: { status: string }) {
   const attention = status === "Overdue";
-  const neutral = status === "Inactive" || status === "Voided" || status === "Ended" || status === "Draft";
+  const neutral = status === "Inactive" || status === "Voided" || status === "Written off" || status === "Ended" || status === "Draft";
   return (
     <Badge
       variant={neutral || attention ? "outline" : "secondary"}

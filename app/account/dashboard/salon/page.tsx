@@ -6,7 +6,6 @@ import { DashboardBackLink, DashboardSection } from "@/components/business-dashb
 import { Badge } from "@/components/ui/badge";
 import { BUSINESS_DASHBOARD_PATH } from "@/lib/business-dashboard";
 import { renterPath } from "@/lib/business-locations";
-import { formatRent } from "@/lib/booth-rentals";
 import { formatRole } from "@/lib/organizations";
 import { getSalonRoster, type SalonAccount } from "@/lib/salon/access";
 import { manageSalonAccount } from "./actions";
@@ -38,11 +37,11 @@ function RosterRow({ account, owner }: { account: SalonAccount; owner: boolean }
           </span>
           <div className="min-w-0 space-y-1 wrap-anywhere">
             <h3 className="font-semibold">{first} {last}</h3>
-            <p className="text-sm">{formatRole(role)}{account.weekly_cents && ` · ${formatRent(account.weekly_cents)}/week`}</p>
+            <p className="text-sm">{formatRole(role)}</p>
             <p className="text-sm text-muted-foreground">{account.email}{account.phone && ` · ${account.phone}`}</p>
             {owner && location_id && renter_id && (
               <Link href={renterPath(location_id, renter_id)} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-                Rental history <ArrowUpRight className="size-4" aria-hidden />
+                Contract &amp; rent <ArrowUpRight className="size-4" aria-hidden />
               </Link>
             )}
           </div>
@@ -61,7 +60,7 @@ function RosterRow({ account, owner }: { account: SalonAccount; owner: boolean }
             <ActionForm action={manageSalonAccount.bind(null, id, "archive")} submitLabel="Confirm archive" variant="destructive">
               <p className="text-sm text-muted-foreground">
                 This blocks salon access and expires setup links. History stays available.
-                {role === "booth_renter" && " Any weekly Stripe subscription continues until canceled."}
+                {role === "booth_renter" && " Rent payments continue until their contract is ended."}
               </p>
             </ActionForm>
           </details>

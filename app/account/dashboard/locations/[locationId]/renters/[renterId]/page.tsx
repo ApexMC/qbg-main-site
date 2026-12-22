@@ -8,6 +8,7 @@ import { RentalContracts } from "@/components/business-dashboard/rental-contract
 import { getRenterRecords, locationPath, requireBoothRenter } from "@/lib/business-locations";
 import { formatRent, salonToday } from "@/lib/booth-rentals";
 import { formatRole } from "@/lib/organizations";
+import { rentSubscriptionStatus } from "@/lib/salon/rent";
 
 export const metadata: Metadata = { title: "Booth Renter" };
 
@@ -17,7 +18,10 @@ export default async function BoothRenterPage({
   const { locationId, renterId } = await params;
   const context = await requireBoothRenter(locationId, renterId);
   const { location, renter } = context;
-  const { charges, payments, contracts, attachedPdfs } = await getRenterRecords(context);
+  const [{ invoices, contracts, attachedPdfs }, subscription] = await Promise.all([
+    getRenterRecords(context),
+    rentSubscriptionStatus(renter.id).then((status) => (status ? formatRole(status) : "Not set up"), () => "Status unavailable"),
+  ]);
   const today = salonToday();
 
   return (
@@ -59,7 +63,7 @@ export default async function BoothRenterPage({
               </Editor>
             </div>
           </div>
-          <RentLedger locationId={location.id} renterId={renter.id} charges={charges} payments={payments} today={today} />
+          <RentLedger invoices={invoices} subscription={subscription} today={today} />
           <RentalContracts locationId={location.id} renterId={renter.id} contracts={contracts} attachedPdfs={attachedPdfs} today={today} />
         </div>
       </div>

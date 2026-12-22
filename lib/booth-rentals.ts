@@ -1,7 +1,12 @@
 export const RENTER_STATUSES = ["active", "inactive"] as const;
 export const CONTRACT_STATUSES = ["draft", "sent", "signed", "ended"] as const;
-export const RENT_CADENCES = ["weekly", "biweekly", "monthly", "other"] as const;
-export const PAYMENT_METHODS = ["cash", "check", "bank transfer", "card", "other"] as const;
+export const RENT_CADENCES = ["weekly", "biweekly", "monthly"] as const;
+/** The Stripe billing interval for each contract schedule. */
+export const RENT_SCHEDULES = {
+  weekly: { interval: "week", interval_count: 1, label: "every week" },
+  biweekly: { interval: "week", interval_count: 2, label: "every 2 weeks" },
+  monthly: { interval: "month", interval_count: 1, label: "every month" },
+} as const satisfies Record<(typeof RENT_CADENCES)[number], object>;
 export const LOCATION_KINDS = ["salon", "other"] as const;
 export const CONTRACT_BUCKET = "booth-contracts";
 export const CONTRACT_PDF_LIMIT = 5 * 1024 * 1024;
@@ -39,24 +44,13 @@ export type BoothRenter = {
   overdue_cents: number;
 };
 
-export type RentCharge = {
+/** A rent invoice copied from Stripe by the webhook. */
+export type RentInvoice = {
   id: string;
   due_on: string;
   amount_cents: number;
-  paid_cents: number;
-  memo: string | null;
-  voided_at: string | null;
-};
-
-export type RentPayment = {
-  id: string;
-  charge_id: string;
-  paid_on: string;
-  amount_cents: number;
-  method: (typeof PAYMENT_METHODS)[number];
-  reference: string | null;
-  stripe_invoice_id: string | null;
-  voided_at: string | null;
+  status: "open" | "paid" | "uncollectible" | "void";
+  paid_on: string | null;
 };
 
 export type RentalContract = {
@@ -100,12 +94,11 @@ export function salonToday() {
   return centralDate.format(new Date());
 }
 
-export function chargeStatus(charge: RentCharge, today: string) {
-  if (charge.voided_at) return "Voided";
-  if (charge.amount_cents === charge.paid_cents) return "Paid";
-  if (charge.due_on < today) return "Overdue";
-  if (charge.paid_cents > 0) return "Part paid";
-  return "Open";
+export function invoiceStatus({ status, due_on }: RentInvoice, today: string) {
+  if (status === "paid") return "Paid";
+  if (status === "void") return "Voided";
+  if (status === "uncollectible") return "Written off";
+  return due_on < today ? "Overdue" : "Unpaid";
 }
 
 export function parseRentAmount(value: string) {

@@ -106,11 +106,10 @@ through application checks and database policies.
 
 In the **Locations** card, choose **Set up QBG Salon** to create the Evansville
 location, or choose **Add a location**. The salon dashboard links to each renter's
-charges, payment history, and agreements. Payments are recorded in USD,
-and uploaded PDFs can be up to 5 MB. Rent totals use Central Time and roll up to
-the business dashboard.
+contracts and rent payments. Rent is in USD, and uploaded PDFs can be up to
+5 MB. Rent totals use Central Time and roll up to the business dashboard.
 
-### Salon onboarding and weekly rent
+### Salon onboarding
 
 Apply `supabase/migrations/20261221002913_salon_portal.sql` after the locations
 migration when rolling out this version. It moves new renter creation to
@@ -127,18 +126,38 @@ Archiving blocks salon access, including for signed-in users, and preserves
 their shared QBG login and rental history. Restore a pending account and
 choose **Resend link** to restart setup.
 
-The admin enters weekly USD rent. Renters open **Account → Salon portal**
-(`/account/salon`) to start a subscription or manage it through Stripe.
-Use QBG's `STRIPE_SECRET_KEY`, enable payment-method updates, invoice history
-and cancellation in the Stripe customer portal, and disable plan switching
-for rent. Each renter gets a dedicated Stripe customer. The first charge is
-due at checkout. Archiving portal access leaves recurring billing in effect.
+### Booth rent
 
-Enable `invoice.paid` on the signed `/api/stripe/webhook` endpoint in the
-same Stripe account. Each paid rent invoice applies once to the charge on
-the billing period's start date, creating the charge as needed. If a manual
-entry already covers the balance, reconcile the ledger before retrying the
-webhook.
+Rent is collected only through Stripe subscriptions. Apply
+`supabase/migrations/20261222022832_contract_rent_billing.sql` when deploying
+this version. It replaces the manual rent ledger, and stops without changing
+anything if that ledger has records.
+
+1. An owner adds a contract on the renter's page and marks it signed. Its
+   amount and schedule (weekly, biweekly or monthly) set the rent. Signing locks
+   the dates, amount and schedule, and a renter can have one signed contract.
+2. From the contract's start date, the renter opens **Account → Salon portal**
+   (`/account/salon`) and sets up payments. The first charge is due at checkout,
+   and that day sets the billing cycle.
+3. Billing stops on the contract's end date, with a partial last period
+   prorated by Stripe. Marking a contract **Ended** cancels its subscription
+   immediately without a refund. To change the rent, end the contract and
+   sign a new one. The renter then sets up payments again.
+
+Archiving portal access does not end the contract or its payments.
+
+Use QBG's `STRIPE_SECRET_KEY`. In the Stripe customer portal, enable
+payment-method updates and invoice history, and disable plan switching. If
+cancellation is enabled there, renters can stop paying before their contract
+ends. Each renter gets a dedicated Stripe customer.
+
+The signed `/api/stripe/webhook` endpoint in the same Stripe account needs:
+
+- `checkout.session.completed` and `customer.subscription.updated`, to apply
+  the contract's end date to the subscription.
+- `invoice.paid`, `invoice.payment_failed`, `invoice.voided` and
+  `invoice.marked_uncollectible`, to list rent on the renter's page. A failed
+  renewal shows as unpaid, then overdue. Void or write off invoices in Stripe.
 
 ## Quality checks
 

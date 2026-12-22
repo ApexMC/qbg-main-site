@@ -3,14 +3,14 @@ import { ActionForm } from "@/components/business-dashboard/action-form";
 import { ContractPdf } from "@/components/business-dashboard/contract-pdf";
 import { DashboardSection, RecordStatus } from "@/components/business-dashboard/dashboard-ui";
 import { ContractFields, Editor } from "@/components/business-dashboard/record-fields";
-import { formatRent, formatRentalDate, type RentalContract } from "@/lib/booth-rentals";
+import { formatRent, formatRentalDate, RENT_SCHEDULES, type RentalContract } from "@/lib/booth-rentals";
 import { formatRole } from "@/lib/organizations";
 
 export function RentalContracts({
   locationId, renterId, contracts, attachedPdfs, today,
 }: { locationId: string; renterId: string; contracts: RentalContract[]; attachedPdfs: Set<string>; today: string }) {
   return (
-    <DashboardSection id="contracts" title="Rental contracts" description="Track agreement terms and keep a private copy of each contract.">
+    <DashboardSection id="contracts" title="Rental contracts" description="The signed contract sets the rent and how often Stripe charges it.">
       <Editor label="Add a contract">
         <ActionForm action={saveContract.bind(null, locationId, renterId, null)} submitLabel="Add contract" resetOnSuccess>
           <ContractFields today={today} />
@@ -24,7 +24,7 @@ export function RentalContracts({
                 <div className="min-w-0">
                   <h3 className="wrap-anywhere text-base font-semibold">{contract.title}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {formatRent(contract.amount_cents)} · {formatRole(contract.cadence)}
+                    {formatRent(contract.amount_cents)} {RENT_SCHEDULES[contract.cadence].label}
                   </p>
                 </div>
                 <RecordStatus status={formatRole(contract.status)} />

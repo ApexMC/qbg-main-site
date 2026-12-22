@@ -2,8 +2,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatRole } from "@/lib/organizations";
 import {
-  CONTRACT_STATUSES, LOCATION_KINDS, PAYMENT_METHODS, RENT_CADENCES, RENTER_STATUSES,
-  type BoothRenter, type BusinessLocation, type RentalContract, type RentCharge,
+  CONTRACT_STATUSES, LOCATION_KINDS, RENT_CADENCES, RENTER_STATUSES,
+  type BoothRenter, type BusinessLocation, type RentalContract,
 } from "@/lib/booth-rentals";
 
 const selectClass =
@@ -27,15 +27,6 @@ function Choices({ name, options, value }: { name: string; options: readonly str
     <select name={name} defaultValue={value} className={selectClass} required>
       {options.map((option) => <option key={option} value={option}>{formatRole(option)}</option>)}
     </select>
-  );
-}
-
-function AmountField({ cents }: { cents?: number }) {
-  return (
-    <Field label="Amount (USD)">
-      <Input name="amount" type="number" inputMode="decimal" min="0.01" max="999999.99" step="0.01"
-        defaultValue={cents === undefined ? undefined : (cents / 100).toFixed(2)} required />
-    </Field>
   );
 }
 
@@ -64,43 +55,34 @@ export function RenterFields({ renter }: { renter?: BoothRenter }) {
   );
 }
 
-export function ChargeFields({ charge, today }: { charge?: RentCharge; today: string }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Due date"><Input name="due_on" type="date" defaultValue={charge?.due_on ?? today} required /></Field>
-      <AmountField cents={charge?.amount_cents} />
-      <div className="sm:col-span-2">
-        <Field label="Description"><Input name="memo" maxLength={500} defaultValue={charge?.memo ?? ""} /></Field>
-      </div>
-    </div>
-  );
-}
-
-export function PaymentFields({ charge, today, receiptId }: { charge: RentCharge; today: string; receiptId: string }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <input type="hidden" name="receipt_id" value={receiptId} />
-      <AmountField cents={charge.amount_cents - charge.paid_cents} />
-      <Field label="Date received"><Input name="paid_on" type="date" defaultValue={today} max={today} required /></Field>
-      <Field label="Payment method"><Choices name="method" options={PAYMENT_METHODS} value="cash" /></Field>
-      <Field label="Reference"><Input name="reference" maxLength={160} placeholder="Check number or receipt ID" /></Field>
-    </div>
-  );
-}
-
 export function ContractFields({ contract, today }: { contract?: RentalContract; today: string }) {
+  // Stripe bills the signed terms, so from then on the contract can only be ended.
+  const locked = contract?.status === "signed" || contract?.status === "ended";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label="Contract title"><Input name="title" maxLength={120} defaultValue={contract?.title ?? "Booth rental agreement"} required /></Field>
-      <Field label="Contract status"><Choices name="status" options={CONTRACT_STATUSES} value={contract?.status ?? "draft"} /></Field>
-      <Field label="Start date"><Input name="starts_on" type="date" defaultValue={contract?.starts_on ?? today} required /></Field>
-      <Field label="End date"><Input name="ends_on" type="date" defaultValue={contract?.ends_on ?? ""} /></Field>
+      <Field label="Contract status">
+        <Choices name="status" options={locked ? CONTRACT_STATUSES.slice(CONTRACT_STATUSES.indexOf(contract.status)) : CONTRACT_STATUSES}
+          value={contract?.status ?? "draft"} />
+      </Field>
+      <Field label="Start date"><Input name="starts_on" type="date" defaultValue={contract?.starts_on ?? today} readOnly={locked} className="read-only:bg-muted read-only:text-muted-foreground" required /></Field>
+      <Field label="End date"><Input name="ends_on" type="date" defaultValue={contract?.ends_on ?? ""} readOnly={locked} className="read-only:bg-muted read-only:text-muted-foreground" /></Field>
       <Field label="Signed on"><Input name="signed_on" type="date" defaultValue={contract?.signed_on ?? ""} max={today} /></Field>
-      <Field label="Rent schedule"><Choices name="cadence" options={RENT_CADENCES} value={contract?.cadence ?? "weekly"} /></Field>
-      <AmountField cents={contract?.amount_cents} />
+      <Field label="Rent schedule">
+        <Choices name="cadence" options={locked ? [contract.cadence] : RENT_CADENCES} value={contract?.cadence ?? "weekly"} />
+      </Field>
+      <Field label="Rent per payment (USD)">
+        <Input name="amount" type="number" inputMode="decimal" min="0.50" max="999999.99" step="0.01"
+          defaultValue={contract && (contract.amount_cents / 100).toFixed(2)} readOnly={locked} className="read-only:bg-muted read-only:text-muted-foreground" required />
+      </Field>
       <div className="sm:col-span-2">
         <Field label="Notes"><Textarea name="notes" rows={3} maxLength={2000} defaultValue={contract?.notes ?? ""} /></Field>
       </div>
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        {locked
+          ? "Signed dates, rent and schedule are locked. To change them, end this contract and add a new one. Ending it stops Stripe payments right away."
+          : "Marking the contract signed locks its dates, rent and schedule, and lets the renter set up payments."}
+      </p>
     </div>
   );
 }

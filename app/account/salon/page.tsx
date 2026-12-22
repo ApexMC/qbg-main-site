@@ -3,7 +3,7 @@ import { CreditCard } from "lucide-react";
 import { ActionForm } from "@/components/business-dashboard/action-form";
 import { DashboardBackLink, DashboardSection } from "@/components/business-dashboard/dashboard-ui";
 import { Badge } from "@/components/ui/badge";
-import { formatRent } from "@/lib/booth-rentals";
+import { formatRent, formatRentalDate, RENT_SCHEDULES } from "@/lib/booth-rentals";
 import { formatRole } from "@/lib/organizations";
 import { requireSalonAccount } from "@/lib/salon/access";
 import { rentOverview } from "@/lib/salon/rent";
@@ -11,14 +11,16 @@ import { openRentBilling } from "./actions";
 
 export const metadata: Metadata = { title: "Salon portal" };
 
-async function BoothRent({ userId, weekly }: { userId: string; weekly: number }) {
+async function BoothRent({ userId }: { userId: string }) {
   const billing = await rentOverview(userId).catch(() => null);
+  const contract = billing?.contract;
+  const schedule = contract && RENT_SCHEDULES[contract.cadence].label;
   return (
     <DashboardSection id="rent" title="Booth rent">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <CreditCard className="size-6 text-primary" aria-hidden />
-          <p><strong className="text-2xl tabular-nums">{formatRent(weekly)}</strong> per week</p>
+          {contract && <p><strong className="text-2xl tabular-nums">{formatRent(contract.amount_cents)}</strong> {schedule}</p>}
           {billing?.status && <Badge>{formatRole(billing.status)}</Badge>}
         </div>
         {!billing ? (
@@ -34,12 +36,17 @@ async function BoothRent({ userId, weekly }: { userId: string; weekly: number })
                 )}
                 <p className="text-muted-foreground">Manage your payment method and view invoices in Stripe.</p>
               </div>
+            ) : !contract ? (
+              <p className="text-sm text-muted-foreground">You don’t have a signed rental contract yet. Ask your salon to add it, then set up payments here.</p>
+            ) : !billing.started ? (
+              <p className="text-sm text-muted-foreground">Your contract starts {formatRentalDate(contract.starts_on)}. Come back then to set up payments.</p>
             ) : (
               <>
                 <p className="text-sm text-muted-foreground">
-                  Your first payment goes to Quantum Beauty Group at checkout. Stripe charges your card weekly until canceled.
+                  Your first payment goes to Quantum Beauty Group at checkout. Stripe then charges your card {schedule}
+                  {contract.ends_on ? ` until your contract ends on ${formatRentalDate(contract.ends_on)}.` : " until your contract ends."}
                 </p>
-                <ActionForm action={openRentBilling.bind(null, "checkout")} submitLabel="Set up weekly payments" />
+                <ActionForm action={openRentBilling.bind(null, "checkout")} submitLabel="Set up rent payments" />
               </>
             )}
             {billing.hasCustomer && (
@@ -63,9 +70,7 @@ export default async function SalonPortalPage() {
           <p className="qbg-eyebrow">Salon portal</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight">Welcome, {account.first_name}</h1>
         </header>
-        {account.role === "booth_renter" && account.weekly_cents && (
-          <BoothRent userId={user.id} weekly={account.weekly_cents} />
-        )}
+        {account.role === "booth_renter" && <BoothRent userId={user.id} />}
         <DashboardSection id="profile" title="Salon profile">
           <div className="space-y-2 wrap-anywhere">
             <p className="font-semibold">{account.first_name} {account.last_name} <Badge variant="secondary">{formatRole(account.role)}</Badge></p>

@@ -47,7 +47,7 @@ export default async function LocationDashboardPage({ params }: { params: Promis
                 <RentMetrics totals={location} />
               </section>
               <DashboardSection id="booth-renters" title="Booth renters"
-                description="Open a renter to review their agreement, rent charges, and payment history.">
+                description="Open a renter to review their contract and rent payments.">
                 <Button asChild>
                   <Link href={`${ROSTER_PATH}?location=${location.id}`}>Onboard a booth renter</Link>
                 </Button>

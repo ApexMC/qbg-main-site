@@ -49,7 +49,7 @@ export default async function UserAccountPage() {
               <CardHeader>
                 <CardTitle>Salon portal <Badge variant="outline">{formatRole(salon.role)}</Badge></CardTitle>
                 <CardDescription>
-                  {salon.role === "booth_renter" ? "Set up weekly booth rent or manage your payments." : "View your salon profile."}
+                  {salon.role === "booth_renter" ? "Set up booth rent or manage your payments." : "View your salon profile."}
                 </CardDescription>
               </CardHeader>
               <CardContent>

@@ -15,7 +15,6 @@ export type SalonAccount = {
   email: string;
   phone: string | null;
   role: "stylist" | "booth_renter";
-  weekly_cents: number | null;
   location_id: string | null;
   renter_id: string | null;
   status: "pending" | "active" | "archived";
@@ -23,7 +22,7 @@ export type SalonAccount = {
   setup_expires_at: string | null;
 };
 
-const fields = "id,first_name,last_name,email,phone,role,weekly_cents,location_id,renter_id,status,delivery,setup_expires_at";
+const fields = "id,first_name,last_name,email,phone,role,location_id,renter_id,status,delivery,setup_expires_at";
 
 export function salonService() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
