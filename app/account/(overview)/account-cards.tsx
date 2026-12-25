@@ -1,21 +1,25 @@
 import Link from "next/link";
-import { ArrowRight, Building2, CreditCard, LayoutDashboard } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Building2, CreditCard, LayoutDashboard } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { getBillingAccount } from "@/lib/billing";
 import { BUSINESS_DASHBOARD_PATH } from "@/lib/business-dashboard";
-import type { OrganizationMembership } from "@/lib/organizations";
+import { managesPeople, roleLabel } from "@/lib/organization-roles";
+import { organizationPath, type MyInvitation, type OrganizationMembership } from "@/lib/organizations";
 import { PORTAL_PATH, type SalonAccount } from "@/lib/salon/access";
 import { formatRole } from "@/lib/utils";
+import { InvitationList } from "./invitation-list";
 
 const memberSince = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
-export function AccountCards({ salon, dashboardMembership, memberships, billing }: {
+export function AccountCards({ salon, dashboardMembership, memberships, invitations, billing }: {
   salon: SalonAccount | null;
   dashboardMembership: OrganizationMembership | null;
   memberships: OrganizationMembership[];
+  /** Null when they could not be loaded. */
+  invitations: MyInvitation[] | null;
   /** Undefined while loading. Null when billing could not be reached. */
   billing?: Awaited<ReturnType<typeof getBillingAccount>>;
 }) {
@@ -44,7 +48,7 @@ export function AccountCards({ salon, dashboardMembership, memberships, billing 
             </span>
             <CardTitle className="flex flex-wrap items-center gap-2">
               Business dashboard
-              <Badge variant="outline">{formatRole(dashboardMembership.role)}</Badge>
+              <Badge variant="outline">{roleLabel(dashboardMembership.role)}</Badge>
             </CardTitle>
             <CardDescription>
               Business data for {dashboardMembership.organizationName} owners and team members.
@@ -68,10 +72,13 @@ export function AccountCards({ salon, dashboardMembership, memberships, billing 
           <CardTitle>Organizations</CardTitle>
           <CardDescription>Teams you belong to and your role in each.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
+          {invitations
+            ? <InvitationList invitations={invitations} />
+            : <p role="alert">We couldn’t check for invitations. Refresh to try again.</p>}
           {memberships.length === 0 ? (
             <p className="rounded-xl bg-muted/60 p-4 text-muted-foreground">
-              No organizations yet. A team appears here once its owner adds you.
+              No organizations yet. A team appears here once you accept its invitation.
             </p>
           ) : (
             <ul className="divide-y divide-border rounded-xl border border-border">
@@ -84,9 +91,14 @@ export function AccountCards({ salon, dashboardMembership, memberships, billing 
                         Member since {memberSince.format(new Date(membership.joinedAt))}
                       </p>
                     )}
+                    {managesPeople(membership.role) && (
+                      <Link href={organizationPath(membership.organizationId)} className="mt-1 inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                        Members and roles <ArrowUpRight className="size-4" aria-hidden />
+                      </Link>
+                    )}
                   </div>
                   <Badge variant={membership.role === "owner" ? "default" : "secondary"}>
-                    {formatRole(membership.role)}
+                    {roleLabel(membership.role)}
                   </Badge>
                 </li>
               ))}

@@ -546,6 +546,10 @@ test("salon invitations omit the password and immediate sign-in validates the ad
   assert.equal(invitePending.mock.callCount(), 1);
 });
 
+// Run lib/mail.ts against a fake mail server.
+const mailer = (sendMail) =>
+  importTS("lib/mail.ts", { "server-only": {}, nodemailer: { createTransport: () => ({ sendMail }) } });
+
 test("setup links survive delivery errors, rotate, expire and allow only one password write", async () => {
   const org = "qbg";
   process.env.QBG_ORGANIZATION_ID = org;
@@ -568,13 +572,11 @@ test("setup links survive delivery errors, rotate, expire and allow only one pas
   const mail = [];
   const invitations = importTS("lib/salon/invitations.ts", {
     "server-only": {}, "@/lib/salon/access": access, "@/lib/seo": { SITE_URL: site },
-    nodemailer: { createTransport: () => ({
-      async sendMail(message) {
-        mail.push(message);
-        if (mail.length === 1) throw new Error("Delivery failed");
-        return { accepted: [row.email] };
-      },
-    }) },
+    "@/lib/mail": mailer(async (message) => {
+      mail.push(message);
+      if (mail.length === 1) throw new Error("Delivery failed");
+      return { accepted: [row.email] };
+    }),
   });
   const { finishSetup } = importTS("app/account/salon/setup/actions.ts", {
     "@/lib/salon/access": access, "@/lib/salon/invitations": invitations,
@@ -1299,13 +1301,16 @@ test("salon roster access is restricted to owners and admins", async () => {
   }
 });
 
+const teamRoles = importTS("lib/organization-roles.ts", { "@/lib/utils": importTS("lib/utils.ts") });
+
 test("dashboard guard requires the configured organization and an allowed role", async () => {
   const shared = {
     "server-only": {},
     "@/app/supabase/server": () => ({}),
     "@/lib/auth": { requireUser: async () => account.user },
+    "@/lib/organization-roles": teamRoles,
   };
-  const { ORGANIZATION_ROLES, normalizeRole } = importTS("lib/organizations.ts", shared);
+  const { normalizeRole } = importTS("lib/organizations.ts", shared);
   const membership = { organizationId: "qbg", role: "member" };
   const { requireBusinessDashboardAccess } = importTS("lib/business-dashboard.ts", {
     ...shared,
@@ -1314,21 +1319,266 @@ test("dashboard guard requires the configured organization and an allowed role",
         throw new Error("Not found");
       },
     },
-    "@/lib/organizations": { ORGANIZATION_ROLES, getMyMemberships: async () => [membership] },
+    "@/lib/organizations": { getMyMemberships: async () => [membership] },
   });
   process.env.QBG_ORGANIZATION_ID = "qbg";
   for (const role of ["owner", " Admin ", "MEMBER"]) {
     membership.role = normalizeRole(role);
     assert.equal((await requireBusinessDashboardAccess()).membership, membership);
   }
-  membership.role = "guest";
-  await assert.rejects(requireBusinessDashboardAccess(), /Not found/);
+  // Joining the QBG team in BlendIQ doesn't open QBG's business data.
+  for (const role of ["front_desk", "stylist", "booth_renter", "guest"]) {
+    membership.role = role;
+    await assert.rejects(requireBusinessDashboardAccess(), /Not found/);
+  }
   membership.role = "owner";
   membership.organizationId = "other";
   await assert.rejects(requireBusinessDashboardAccess(), /Not found/);
   delete process.env.QBG_ORGANIZATION_ID;
   mock.method(console, "warn", () => {});
   await assert.rejects(requireBusinessDashboardAccess(), /Not found/);
+});
+
+// Run lib/organizations.ts for a signed-in person, answering its Supabase requests with `respond`.
+function organizations(respond) {
+  const { createClient } = load("@supabase/supabase-js");
+  if (respond) mock.method(globalThis, "fetch", async (url) => respond(new URL(url).pathname.split("/").at(-1)));
+  return importTS("lib/organizations.ts", {
+    "server-only": {},
+    "next/navigation": { notFound() { throw new Error("Not found"); } },
+    "@/app/supabase/server": async () => createClient("https://db.example", "mock"),
+    "@/lib/auth": { getCurrentUser: async () => account.user, requireUser: async () => account.user },
+    "@/lib/organization-roles": teamRoles,
+  });
+}
+
+test("an organization's members page opens only for its own owner and managers", async () => {
+  const row = { member_id: "member-1", organization_id: "salon-1", organization: { organization_name: "Salon" } };
+  const { requireOrganizationManager } = organizations(() => Response.json([row]));
+  for (const role of ["Owner", " admin "]) {
+    row.role = role;
+    assert.equal((await requireOrganizationManager("salon-1")).membership.organizationName, "Salon");
+    await assert.rejects(requireOrganizationManager("salon-2"), /Not found/);
+  }
+  for (const role of ["front_desk", "stylist", "booth_renter", "member", null]) {
+    row.role = role;
+    await assert.rejects(requireOrganizationManager("salon-1"), /Not found/);
+  }
+});
+
+test("members and invitations that can't be loaded are not shown as an empty team", async () => {
+  const { getOrganizationPeople, getMyInvitations } = organizations(() => Response.json({ code: "XX000" }, { status: 500 }));
+  await assert.rejects(getOrganizationPeople("salon-1"), /members/);
+  await assert.rejects(getMyInvitations(), /invitations/);
+});
+
+test("owners and managers are only offered changes that the database allows", () => {
+  const { assignableRoles, canChangePerson, ORGANIZATION_ROLES } = teamRoles;
+  const changeable = (mine) => ORGANIZATION_ROLES.filter((theirs) => canChangePerson(mine, theirs));
+  assert.deepEqual(assignableRoles("owner"), ["admin", "front_desk", "stylist", "booth_renter"]);
+  assert.deepEqual(changeable("owner"), ["admin", "front_desk", "stylist", "booth_renter", "member"]);
+  // Managers can't choose, change or remove each other, and nobody changes the owner.
+  assert.deepEqual(assignableRoles("admin"), ["front_desk", "stylist", "booth_renter"]);
+  assert.deepEqual(changeable("admin"), ["front_desk", "stylist", "booth_renter", "member"]);
+  for (const role of ["front_desk", "stylist", "booth_renter", "member", "guest"])
+    assert.deepEqual([assignableRoles(role), changeable(role)], [[], []]);
+});
+
+// Run the organization actions, recording each database function they call.
+function organizationActions(respond = () => new Response(null, { status: 204 }), people = { members: [], invitations: [] }) {
+  const { createClient } = load("@supabase/supabase-js");
+  const calls = [];
+  const refreshed = [];
+  const guard = mock.fn(async () => ({ user: account.user, membership: { organizationName: "Salon" } }));
+  const emailInvitation = mock.fn(async () => "sent");
+  mock.method(globalThis, "fetch", async (url, request) => {
+    calls.push([new URL(url).pathname.split("/").at(-1), JSON.parse(request.body)]);
+    return respond();
+  });
+  const actions = importTS("app/account/organizations/actions.ts", {
+    "next/cache": { revalidatePath: (path) => refreshed.push(path) },
+    "@/app/supabase/server": async () => createClient("https://db.example", "mock"),
+    "@/lib/auth": { requireUser: async () => account.user },
+    "@/lib/organization-invitations": { emailInvitation },
+    "@/lib/organizations": {
+      organizationPath: (id) => "/organizations/" + id, requireOrganizationManager: guard,
+      getOrganizationPeople: async () => people, offerTo: organizations().offerTo,
+    },
+    "@/lib/utils": importTS("lib/utils.ts"),
+  });
+  return { ...actions, calls, refreshed, guard, emailInvitation };
+}
+function roleForm(role, email) {
+  const form = new FormData();
+  form.set("role", role);
+  if (email) form.set("email", email);
+  return form;
+}
+
+test("organization changes go through the database's team functions and only for managers", async () => {
+  const { invitePerson, changeRole, removeMember, handOver, withdrawInvitation, calls, refreshed, guard } = organizationActions();
+  const changes = [
+    () => invitePerson("salon-1", {}, roleForm("stylist", " Sam@example.org ")),
+    () => changeRole("salon-1", "member-1", {}, roleForm("front_desk")),
+    () => removeMember("salon-1", "member-1"),
+    () => handOver("salon-1", "member-1"),
+    () => withdrawInvitation("salon-1", "invitation-1"),
+  ];
+  for (const change of changes) assert.ok((await change()).success);
+  assert.deepEqual(calls, [
+    ["invite_to_team", { p_organization_id: "salon-1", p_email: "sam@example.org", p_role: "stylist" }],
+    ["set_team_role", { p_member_id: "member-1", p_role: "front_desk" }],
+    ["remove_team_member", { p_member_id: "member-1" }],
+    ["hand_over_team", { p_member_id: "member-1" }],
+    ["withdraw_team_invitation", { p_invitation_id: "invitation-1" }],
+  ]);
+  assert.deepEqual(refreshed, Array(5).fill("/organizations/salon-1"));
+
+  guard.mock.mockImplementation(async () => { throw new Error("Not found"); });
+  for (const change of changes) await assert.rejects(change(), /Not found/);
+  assert.equal(calls.length, 5);
+});
+
+test("a role that shares someone's calendar is emailed to them to accept, not reported as changed", async () => {
+  let outcome = "changed";
+  const offer = { invitation_id: "invitation-2", email: "sam@example.org", role: "stylist" };
+  const people = {
+    members: [{ member_id: "member-1", email: "Sam@example.org" }, { member_id: "member-2", email: null }],
+    invitations: [{ invitation_id: "invitation-1", email: "kit@example.org", role: "admin" }, offer],
+  };
+  const { changeRole, emailInvitation } = organizationActions(() => Response.json(outcome), people);
+  const change = (member = "member-1") => changeRole("salon-1", member, {}, roleForm("stylist"));
+  assert.match((await change()).success, /Role changed/);
+  assert.equal(emailInvitation.mock.callCount(), 0);
+
+  outcome = "asked";
+  assert.match((await change()).success, /have to accept this role first.* We’ve emailed them/);
+  assert.deepEqual(emailInvitation.mock.calls[0].arguments, [offer, { sender: account.user, organizationName: "Salon", isMember: true }]);
+  emailInvitation.mock.mockImplementation(async () => "sender");
+  assert.match((await change()).error, /have to accept this role first.*limit of 20.* Let them know/);
+  // Without an address to write to, the offer still stands.
+  assert.match((await change("member-2")).error, /couldn’t be sent\. Let them know/);
+  assert.equal(emailInvitation.mock.callCount(), 2);
+});
+
+test("a saved invitation says whether it was emailed, and why not", async () => {
+  const { invitePerson, emailInvitation, calls } = organizationActions(() => Response.json("invitation-1"));
+  const invite = () => invitePerson("salon-1", {}, roleForm("stylist", "sam@example.org"));
+  assert.deepEqual(await invite(), { success: "Invitation sent to sam@example.org." });
+  assert.deepEqual(emailInvitation.mock.calls[0].arguments, [
+    { invitation_id: "invitation-1", email: "sam@example.org", role: "stylist" },
+    { sender: account.user, organizationName: "Salon", isMember: false },
+  ]);
+  for (const [result, reason] of [["recipient", /3 invitation emails/], ["sender", /limit of 20/], ["failed", /couldn’t be sent/]]) {
+    emailInvitation.mock.mockImplementation(async () => result);
+    const { success, error } = await invite();
+    assert.equal(success, undefined);
+    assert.match(error, /invitation is saved, but/);
+    assert.match(error, reason);
+    assert.match(error, /Let them know/);
+  }
+  assert.equal(calls.length, 4);
+});
+
+test("an invitation the database refuses is never emailed", async () => {
+  const { invitePerson, emailInvitation } = organizationActions(() =>
+    Response.json({ code: "P0001", message: "This person is already on your team." }, { status: 400 }));
+  assert.deepEqual(await invitePerson("salon-1", {}, roleForm("stylist", "sam@example.org")), { error: "This person is already on your team." });
+  assert.equal(emailInvitation.mock.callCount(), 0);
+});
+
+// Run lib/organization-invitations.ts against a fake sending limit and mail server.
+function invitationEmails({ claim = "send", deliver = async ({ to }) => ({ accepted: [to.address] }) } = {}) {
+  const { createClient } = load("@supabase/supabase-js");
+  const claims = [];
+  const mail = [];
+  mock.method(globalThis, "fetch", async (url, request) => {
+    claims.push([new URL(url).pathname.split("/").at(-1), JSON.parse(request.body)]);
+    return Response.json(claim, { status: typeof claim === "string" ? 200 : 404 });
+  });
+  const { emailInvitation } = importTS("lib/organization-invitations.ts", {
+    "server-only": {},
+    "@/lib/mail": mailer(async (message) => {
+      mail.push(message);
+      return deliver(message);
+    }),
+    "@/lib/organization-roles": teamRoles,
+    "@/lib/seo": { SITE_URL: site },
+    "@/lib/salon/access": { salonService: () => createClient("https://db.example", "mock") },
+  });
+  const send = ({ email = "sam@example.org", organizationName = "Lee’s Salon", isMember = false, sender = {} } = {}) => emailInvitation(
+    { invitation_id: "invitation-1", email, role: "stylist" },
+    { organizationName, isMember, sender: { ...account.user, email: "lee@example.org", email_confirmed_at: "2026-12-01", ...sender } },
+  );
+  return { send, claims, mail };
+}
+
+test("invitation emails name their sender and only link to the account page", async () => {
+  const { send, claims, mail } = invitationEmails();
+  assert.equal(await send(), "sent");
+  assert.deepEqual(claims, [["claim_invitation_email", { invitation: "invitation-1", sender: account.user.id }]]);
+  const [{ to, subject, text, html }] = mail;
+  assert.deepEqual(to, { name: "", address: "sam@example.org" });
+  assert.doesNotMatch(subject, /Lee|sam/);
+  for (const part of [text, html]) {
+    assert.match(part, /lee@example\.org invited you to join “Lee’s Salon”.*Your role would be Stylist/s);
+    assert.deepEqual([...new Set(part.match(/https?:[^\s"<]+/g))], [site + "/account"]);
+    // The link works for nobody else, so it must not carry anything that signs someone in.
+    assert.doesNotMatch(part, /invitation-1/);
+  }
+  assert.equal(await send({ isMember: true }), "sent");
+  assert.match(mail[1].text, /offered you the Stylist role.*Until then, your role stays the same/);
+});
+
+test("an organization's name can't add links, markup or a message to the email", async () => {
+  const { send, mail } = invitationEmails();
+  await send({ organizationName: '<a href="https://evil.example/x">Pay</a>\r\nwww.evil.example\u202e me@evil.example' });
+  await send({ organizationName: "x".repeat(120) });
+  const [{ text, html }, long] = mail;
+  for (const part of [text, html]) assert.doesNotMatch(part, /evil\.example|\/\/evil|www\.e|@evil|\u202e/);
+  assert.equal(html.match(/<a /g).length, 1);
+  assert.match(html, /&#60;a href=&#34;https/);
+  assert.equal(text.split("\n").length, 4);
+  assert.match(long.text, /“x{60}”/);
+});
+
+test("invitation emails stop at the database's limits and whenever those can't be checked", async () => {
+  mock.method(console, "error", () => {});
+  for (const [claim, result] of [
+    ["recipient", "recipient"], ["sender", "sender"], ["site", "failed"], ["closed", "failed"], [{ code: "PGRST202" }, "failed"],
+  ]) {
+    const { send, mail } = invitationEmails({ claim });
+    assert.equal(await send(), result);
+    assert.equal(mail.length, 0);
+  }
+  // Someone could sign up with an address that isn't theirs, so an unconfirmed one is never named.
+  const { send, claims, mail } = invitationEmails();
+  assert.equal(await send({ sender: { email_confirmed_at: undefined } }), "failed");
+  assert.equal(claims.length, 0);
+  assert.equal(await send({ email: "sam@example.org,kit@example.org" }), "failed");
+  assert.equal(mail.length, 0);
+
+  assert.equal(await invitationEmails({ deliver: async () => ({ accepted: [] }) }).send(), "failed");
+  assert.equal(await invitationEmails({ deliver: async () => { throw new Error("Mail server down"); } }).send(), "failed");
+});
+
+test("refusals from the team functions are repeated and other failures stay private", async () => {
+  let error = { code: "P0001", message: "Only the owner can change a manager." };
+  const { changeRole, answerInvitation, calls, refreshed } = organizationActions(() => Response.json(error, { status: 400 }));
+  assert.deepEqual(await changeRole("salon-1", "member-1", {}, roleForm("stylist")), { error: error.message });
+  // Someone else may have changed the team first, so the page catches up either way.
+  assert.deepEqual(refreshed, ["/organizations/salon-1"]);
+
+  // The database compares the role with the one that was shown before anything is shared.
+  assert.deepEqual(await answerInvitation("invitation-1", "stylist", true), { error: error.message });
+  assert.deepEqual(calls.at(-1), ["answer_team_invitation", { p_invitation_id: "invitation-1", p_role: "stylist", p_accept: true }]);
+
+  const logged = mock.method(console, "error", () => {});
+  error = { code: "42501", message: "permission denied for schema team_private" };
+  const { error: shown } = await answerInvitation("invitation-1", "stylist", false);
+  assert.match(shown, /Refresh the page/);
+  assert.doesNotMatch(shown, /team_private/);
+  assert.equal(logged.mock.callCount(), 1);
 });
 
 test("reset callback exchanges a PKCE code once, persists cookies and removes the code from the URL", async () => {

@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { DashboardBackLink } from "@/components/business-dashboard/dashboard-ui";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getDisplayName } from "@/lib/auth";
 import { requireBusinessDashboardAccess } from "@/lib/business-dashboard";
-import { formatRole } from "@/lib/utils";
+import { managesPeople, roleLabel } from "@/lib/organization-roles";
+import { organizationPath } from "@/lib/organizations";
 
 export default async function BusinessDashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, membership } = await requireBusinessDashboardAccess();
@@ -17,7 +20,14 @@ export default async function BusinessDashboardLayout({ children }: { children: 
             <h1 className="mt-3 text-4xl font-bold tracking-tight">{membership.organizationName}</h1>
             <p className="mt-2 text-muted-foreground">Signed in as {getDisplayName(user)}</p>
           </div>
-          <Badge className="self-start sm:self-auto">{formatRole(membership.role)}</Badge>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <Badge>{roleLabel(membership.role)}</Badge>
+            {managesPeople(membership.role) && (
+              <Button asChild variant="outline">
+                <Link href={organizationPath(membership.organizationId)}>Members and roles</Link>
+              </Button>
+            )}
+          </div>
         </header>
 
         {children}

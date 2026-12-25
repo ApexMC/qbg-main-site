@@ -95,12 +95,46 @@ implemented when the consulting account model is defined.
 ## Organizations and the business dashboard
 
 Users belong to organizations through the Supabase tables `Organizations` and
-`OrganizationMembers`, and each membership has a role (`owner`, `admin`, or
-`member`). The account page lists a user's organizations and roles.
+`OrganizationMembers`, which are also BlendIQ's teams. Each membership has a role:
+`owner`, `admin` (shown as Manager), `front_desk`, `stylist` or `booth_renter`.
+`member` is from before teams and can't be given to anyone new. The account page
+lists a user's organizations, their roles, and invitations waiting for them.
+
+### Members and roles
+
+The owner and managers of any organization open **Account → Members and roles**
+(`/account/organizations/[organizationId]`) to invite people, change their roles
+and remove them. Only the owner can choose managers or hand the organization over.
+
+The page calls the database functions added by BlendIQ's `teams` migration
+(`20261225035954` in the shared Supabase project) as the signed-in person. Those
+functions check the caller's role and make every change, so don't write to the
+tables directly. Keep the rules and descriptions in `lib/organization-roles.ts`
+the same as theirs.
+
+- Invitations are open for 14 days. The person accepts on their account page or in
+  BlendIQ, signed in with the address that was invited.
+- A role that opens someone's calendar to the team waits until they accept it.
+- Salon portal logins (`salon_accounts`) are a separate list. Changing someone in
+  one doesn't change them in the other.
+
+The page emails invitations and role offers with the same SMTP variables and
+`CONTACT_FROM_EMAIL` as salon invitations. Anyone with a BlendIQ login can create an
+organization, so the database limits these emails, over any 24 hours, to 3 for one
+address, 20 from one person and 200 in total. An invitation over a limit is still
+saved, and the page asks its sender to pass it on. Invitations sent from the BlendIQ
+app aren't emailed by this site.
+
+The shared Blend IQ project already has the limits, from
+`supabase/migrations/20261225060029_invitation_emails.sql`. On a matching database,
+apply it after `teams`. Without it, nothing is emailed.
+
+### Business dashboard
 
 The business dashboard at `/account/dashboard` is open only to owners, admins,
 and members of the Quantum Beauty Group organization. Everyone else gets a 404,
-and signed-out visitors are sent to sign in first. Setup:
+including its front desk, stylists and booth renters, and signed-out visitors are
+sent to sign in first. Setup:
 
 1. The shared Blend IQ project already has migration
    `supabase/migrations/20261214045111_organization_access.sql`. On a matching

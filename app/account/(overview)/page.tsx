@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { getBillingAccount } from "@/lib/billing";
 import { getBusinessDashboardMembership } from "@/lib/business-dashboard";
-import { getMyMemberships } from "@/lib/organizations";
+import { getMyInvitations, getMyMemberships } from "@/lib/organizations";
 import { mySalonAccount } from "@/lib/salon/access";
 import { createPageMetadata } from "@/lib/seo";
 import { AccountCards } from "./account-cards";
@@ -15,9 +15,13 @@ export const metadata = createPageMetadata({
 
 export default async function UserAccountPage() {
   const user = await requireUser("/account");
-  const [memberships, dashboardMembership, billing, salon] = await Promise.all([
+  const [memberships, dashboardMembership, invitations, billing, salon] = await Promise.all([
     getMyMemberships(),
     getBusinessDashboardMembership(),
+    getMyInvitations().catch((error) => {
+      console.error("Unable to load the account’s invitations.", error);
+      return null;
+    }),
     getBillingAccount().catch((error) => {
       console.error("Unable to load the account’s billing.", error);
       return null;
@@ -27,5 +31,5 @@ export default async function UserAccountPage() {
       return null;
     }),
   ]);
-  return <AccountCards {...{ memberships, dashboardMembership, billing, salon }} />;
+  return <AccountCards {...{ memberships, dashboardMembership, invitations, billing, salon }} />;
 }
