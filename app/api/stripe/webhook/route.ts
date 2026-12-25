@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { PRO_LOOKUP_KEY } from "@/lib/plan";
+import { syncRentBilling, syncRentInvoice } from "@/lib/salon/rent";
 
 export async function POST(req: Request) {
   const signature = req.headers.get("stripe-signature");
@@ -27,34 +28,30 @@ export async function POST(req: Request) {
   const received = () => Response.json({ received: true });
   const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   try {
-    if (event.type === "invoice.paid") {
-      const invoice = event.data.object;
-      // Older Stripe endpoints put subscription_details directly on the invoice.
-      const legacy = invoice as Stripe.Invoice & { subscription_details?: Stripe.Invoice.Parent.SubscriptionDetails };
-      const details = invoice.parent?.subscription_details ?? legacy.subscription_details;
-      const accountId = details?.metadata?.qbg_salon_account;
-      if (!accountId || invoice.amount_paid === 0) return received();
-      const customer = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
-      const start = invoice.lines.data[0]?.period.start;
-      const paid = invoice.status_transitions.paid_at;
-      if (!customer || !start || !paid || invoice.currency !== "usd" || invoice.status !== "paid")
-        throw new Error("Invalid booth rent receipt.");
-      const { error } = await supabase.rpc("record_booth_invoice", {
-        account_id: accountId,
-        customer_id: customer,
-        invoice_id: invoice.id,
-        cents: invoice.amount_paid,
-        period_start: new Date(start * 1000).toISOString(),
-        paid_at: new Date(paid * 1000).toISOString(),
-      });
-      if (error) throw error;
+    if (
+      event.type === "invoice.created" ||
+      event.type === "invoice.paid" ||
+      event.type === "invoice.payment_failed" ||
+      event.type === "invoice.voided" ||
+      event.type === "invoice.marked_uncollectible"
+    ) {
+      const { id, parent, collection_method } = event.data.object;
+      if (!parent?.subscription_details?.metadata?.qbg_contract) return received();
+      // Card rent is listed once Stripe has tried the card.
+      if (event.type === "invoice.created" && collection_method !== "send_invoice") return received();
+      // Stripe can deliver events out of order, so this reads the invoice's current state.
+      await syncRentInvoice(id);
       return received();
     }
     let subscriptionId: string;
     let userId: string | null = null;
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
-      if (session.mode !== "subscription" || !session.client_reference_id || !session.subscription)
+      if (
+        session.mode !== "subscription" ||
+        !session.subscription ||
+        (!session.client_reference_id && !session.metadata?.qbg_contract)
+      )
         return received();
       userId = session.client_reference_id;
       subscriptionId =
@@ -70,7 +67,13 @@ export async function POST(req: Request) {
 
     // Stripe can deliver events out of order. Read current state before persisting.
     const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-    if (subscription.metadata?.qbg_salon_account) return received();
+    const contract = subscription.metadata?.qbg_contract;
+    if (contract) {
+      // Checkout cannot set an end date, and a canceled subscription can be
+      // resumed in the Stripe Dashboard. Reapply the contract's end each time.
+      await syncRentBilling(contract);
+      return received();
+    }
     const item = subscription.items.data[0];
     const fields = {
       status: subscription.status,
@@ -108,8 +111,8 @@ export async function POST(req: Request) {
       if (error) throw error;
     }
     return received();
-  } catch {
-    console.error("Subscription sync failed", event.id);
+  } catch (error) {
+    console.error("Subscription sync failed", event.id, error);
     return new Response("Subscription sync failed", { status: 500 });
   }
 }

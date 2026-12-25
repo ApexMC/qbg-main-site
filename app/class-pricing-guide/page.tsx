@@ -34,7 +34,7 @@ const privateTrainings = [
       "Great for students, apprentices, and licensed professionals",
       "Learner-centered education tailored to your team’s needs",
       "Certificates of completion awarded to all attendees",
-      "Scenario sessions and model calls can be requested for two day classes",
+      "Scenario sessions and model calls can be requested for two-day classes",
       "Typically 4–6 hours — Minimum of 4 hours.",
     ],
 },
@@ -124,7 +124,7 @@ function PriceCard({
               Travel & Materials
             </p>
           )}
-          <p className="text-xl font-bold text-primary md:text-2xl">
+          <p className="text-xl font-bold tabular-nums text-primary md:text-2xl">
             {price}
           </p>
         </div>

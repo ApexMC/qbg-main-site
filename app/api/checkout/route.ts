@@ -9,6 +9,15 @@ const getStripe = () => {
   return new Stripe(process.env.STRIPE_SECRET_KEY);
 };
 
+// These send customers to another site to approve the payment. Checkout stays on
+// this page, so offer only the methods that finish here.
+const REDIRECT_PAYMENT_METHODS: Stripe.Checkout.SessionCreateParams.ExcludedPaymentMethodType[] = [
+  "amazon_pay",
+  "cashapp",
+  "crypto",
+  "klarna",
+];
+
 export async function POST(req: Request) {
   try {
     const account = await getBillingAccount();
@@ -23,6 +32,8 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
+    // Without the browser key the payment form cannot load, so don't open a session.
+    if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) throw new Error("Stripe is not configured.");
     const stripe = getStripe();
     const prices = await stripe.prices.list({
       lookup_keys: [PRO_LOOKUP_KEY],
@@ -43,8 +54,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "This plan is temporarily unavailable." }, { status: 503 });
     }
 
-    const origin = SITE_URL;
     const session = await stripe.checkout.sessions.create({
+      ui_mode: "custom",
       mode: "subscription",
       client_reference_id: account.user.id,
       ...(account.customerId ? { customer: account.customerId } : { customer_email: account.user.email }),
@@ -54,26 +65,19 @@ export async function POST(req: Request) {
           quantity: 1,
         },
       ],
-      success_url: `${origin}/blend-iq/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/blend-iq/go-pro`,
+      excluded_payment_method_types: REDIRECT_PAYMENT_METHODS,
+      return_url: `${SITE_URL}/blend-iq/success?session_id={CHECKOUT_SESSION_ID}`,
       billing_address_collection: "required",
       phone_number_collection: { enabled: true },
-      branding_settings: {
-        background_color: "#fff4f6",
-        button_color: "#111111",
-        border_style: "rounded",
-        display_name: "Quantum Beauty Group",
-        font_family: "default",
-        logo: {
-          type: "url",
-          url: `${origin}/apple-icon.png`,
-        },
-      },
     });
+    if (!session.client_secret) throw new Error("Stripe checkout unavailable.");
 
-    return NextResponse.json({ url: session.url }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    console.error("Stripe checkout creation failed.");
+    return NextResponse.json(
+      { clientSecret: session.client_secret },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("Stripe checkout creation failed.", error);
 
     return NextResponse.json({ error: "Unable to create checkout session" }, { status: 500 });
   }

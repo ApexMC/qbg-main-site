@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { CONTRACT_BUCKET, CONTRACT_PDF_LIMIT } from "@/lib/booth-rentals";
 
 export function ContractPdf({
-  renterId, contractId, attached,
-}: { renterId: string; contractId: string; attached: boolean }) {
+  renterId, contractId, attached, locked,
+}: { renterId: string; contractId: string; attached: boolean; locked: boolean }) {
   const picker = useRef<HTMLInputElement>(null);
   const [hasPdf, setHasPdf] = useState(attached);
   const [busy, setBusy] = useState<"upload" | "download" | null>(null);
@@ -73,7 +73,7 @@ export function ContractPdf({
           </Button>
         )}
       </div>
-      <form onSubmit={upload} className="flex flex-wrap items-end gap-2">
+      {!locked && <form onSubmit={upload} className="flex flex-wrap items-end gap-2">
         <label className="block min-w-0 flex-1 basis-52 text-sm font-medium">
           <span className="mb-1.5 block">{hasPdf ? "Replace contract PDF" : "Attach contract PDF"} <span className="font-normal text-muted-foreground">(up to 5 MB)</span></span>
           <Input ref={picker} type="file" accept="application/pdf,.pdf" required disabled={!!busy} />
@@ -81,7 +81,7 @@ export function ContractPdf({
         <Button type="submit" variant="outline" disabled={!!busy}>
           <Upload aria-hidden="true" /> {busy === "upload" ? "Uploading…" : hasPdf ? "Replace PDF" : "Upload PDF"}
         </Button>
-      </form>
+      </form>}
       {message.error && <p role="alert" className="text-sm font-medium text-destructive">{message.error}</p>}
       {message.success && <p role="status" className="text-sm font-medium">{message.success}</p>}
     </div>

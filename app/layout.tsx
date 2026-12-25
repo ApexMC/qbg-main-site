@@ -28,7 +28,6 @@ export const metadata: Metadata = {
     "beauty educator training",
     "salon software",
   ],
-  referrer: "origin-when-cross-origin",
   formatDetection: { email: false, address: false, telephone: false },
   openGraph: {
     type: "website",
@@ -49,6 +48,7 @@ export const metadata: Metadata = {
       { url: "/favicon.ico" },
       { url: "/icon1.png", type: "image/png", sizes:"96x96" },
     ],
+    apple: "/apple-icon.png",
   },
   manifest: "/manifest.json",
 };
@@ -62,7 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         "@id": `${SITE_URL}/#organization`,
         name: SITE_NAME,
         url: SITE_URL,
-        logo: `${SITE_URL}/icon0.svg`,
+        logo: `${SITE_URL}/icon-512.png`,
         email: "support@quantumbeautygroup.com",
         sameAs: ["https://www.instagram.com/quantumbeautygroup"],
         knowsAbout: [

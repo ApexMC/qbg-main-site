@@ -1,9 +1,9 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { formatRole } from "@/lib/organizations";
+import { formatRole } from "@/lib/utils";
 import {
-  CONTRACT_STATUSES, LOCATION_KINDS, PAYMENT_METHODS, RENT_CADENCES, RENTER_STATUSES,
-  type BoothRenter, type BusinessLocation, type RentalContract, type RentCharge,
+  CONTRACT_STATUSES, LOCATION_KINDS, RENT_CADENCES, RENTER_STATUSES,
+  type BoothRenter, type BusinessLocation, type RentalContract,
 } from "@/lib/booth-rentals";
 
 const selectClass =
@@ -22,20 +22,24 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="block min-w-0 space-y-1.5 text-sm font-medium"><span className="block">{label}</span>{children}</label>;
 }
 
+/** An owner's confirmation that they hold the cash. The date decides which month it counts toward. */
+export function CashPaymentFields({ amount, today }: { amount: string; today: string }) {
+  return (
+    <div className="space-y-4">
+      <Field label="Date received"><Input name="received_on" type="date" defaultValue={today} max={today} className="sm:max-w-52" required /></Field>
+      <label className="flex items-start gap-2.5 text-sm">
+        <input type="checkbox" name="received" required className="mt-0.5 size-4 shrink-0 accent-primary" />
+        <span>I received the full {amount} in cash. This can’t be undone here.</span>
+      </label>
+    </div>
+  );
+}
+
 function Choices({ name, options, value }: { name: string; options: readonly string[]; value: string }) {
   return (
     <select name={name} defaultValue={value} className={selectClass} required>
       {options.map((option) => <option key={option} value={option}>{formatRole(option)}</option>)}
     </select>
-  );
-}
-
-function AmountField({ cents }: { cents?: number }) {
-  return (
-    <Field label="Amount (USD)">
-      <Input name="amount" type="number" inputMode="decimal" min="0.01" max="999999.99" step="0.01"
-        defaultValue={cents === undefined ? undefined : (cents / 100).toFixed(2)} required />
-    </Field>
   );
 }
 
@@ -64,43 +68,35 @@ export function RenterFields({ renter }: { renter?: BoothRenter }) {
   );
 }
 
-export function ChargeFields({ charge, today }: { charge?: RentCharge; today: string }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Due date"><Input name="due_on" type="date" defaultValue={charge?.due_on ?? today} required /></Field>
-      <AmountField cents={charge?.amount_cents} />
-      <div className="sm:col-span-2">
-        <Field label="Description"><Input name="memo" maxLength={500} defaultValue={charge?.memo ?? ""} /></Field>
-      </div>
-    </div>
-  );
-}
-
-export function PaymentFields({ charge, today, receiptId }: { charge: RentCharge; today: string; receiptId: string }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <input type="hidden" name="receipt_id" value={receiptId} />
-      <AmountField cents={charge.amount_cents - charge.paid_cents} />
-      <Field label="Date received"><Input name="paid_on" type="date" defaultValue={today} max={today} required /></Field>
-      <Field label="Payment method"><Choices name="method" options={PAYMENT_METHODS} value="cash" /></Field>
-      <Field label="Reference"><Input name="reference" maxLength={160} placeholder="Check number or receipt ID" /></Field>
-    </div>
-  );
-}
-
 export function ContractFields({ contract, today }: { contract?: RentalContract; today: string }) {
+  // Stripe bills the signed terms, so from then on the contract can only be ended.
+  const locked = contract?.status === "signed" || contract?.status === "ended";
+  const signedOnline = Boolean(contract?.signed_name);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Contract title"><Input name="title" maxLength={120} defaultValue={contract?.title ?? "Booth rental agreement"} required /></Field>
-      <Field label="Contract status"><Choices name="status" options={CONTRACT_STATUSES} value={contract?.status ?? "draft"} /></Field>
-      <Field label="Start date"><Input name="starts_on" type="date" defaultValue={contract?.starts_on ?? today} required /></Field>
-      <Field label="End date"><Input name="ends_on" type="date" defaultValue={contract?.ends_on ?? ""} /></Field>
-      <Field label="Signed on"><Input name="signed_on" type="date" defaultValue={contract?.signed_on ?? ""} max={today} /></Field>
-      <Field label="Rent schedule"><Choices name="cadence" options={RENT_CADENCES} value={contract?.cadence ?? "weekly"} /></Field>
-      <AmountField cents={contract?.amount_cents} />
+      <Field label="Contract title"><Input name="title" maxLength={120} defaultValue={contract?.title ?? "Booth rental agreement"} readOnly={signedOnline} className="read-only:bg-muted read-only:text-muted-foreground" required /></Field>
+      <Field label="Contract status">
+        <Choices name="status" options={locked ? CONTRACT_STATUSES.slice(CONTRACT_STATUSES.indexOf(contract.status)) : CONTRACT_STATUSES}
+          value={contract?.status ?? "draft"} />
+      </Field>
+      <Field label="Start date"><Input name="starts_on" type="date" defaultValue={contract?.starts_on ?? today} readOnly={locked} className="read-only:bg-muted read-only:text-muted-foreground" required /></Field>
+      <Field label="End date"><Input name="ends_on" type="date" defaultValue={contract?.ends_on ?? ""} readOnly={locked} className="read-only:bg-muted read-only:text-muted-foreground" /></Field>
+      <Field label="Signed on"><Input name="signed_on" type="date" defaultValue={contract?.signed_on ?? ""} max={today} readOnly={signedOnline} className="read-only:bg-muted read-only:text-muted-foreground" /></Field>
+      <Field label="Rent schedule">
+        <Choices name="cadence" options={locked ? [contract.cadence] : RENT_CADENCES} value={contract?.cadence ?? "weekly"} />
+      </Field>
+      <Field label="Rent per payment (USD)">
+        <Input name="amount" type="number" inputMode="decimal" min="0.50" max="999999.99" step="0.01"
+          defaultValue={contract && (contract.amount_cents / 100).toFixed(2)} readOnly={locked} className="read-only:bg-muted read-only:text-muted-foreground" required />
+      </Field>
       <div className="sm:col-span-2">
-        <Field label="Notes"><Textarea name="notes" rows={3} maxLength={2000} defaultValue={contract?.notes ?? ""} /></Field>
+        <Field label="Notes (not shown to the renter)"><Textarea name="notes" rows={3} maxLength={2000} defaultValue={contract?.notes ?? ""} /></Field>
       </div>
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        {locked
+          ? "Signed dates, rent and schedule are locked. To change them, end this contract and add a new one. Ending it stops new rent right away."
+          : "Keep a draft while you attach the PDF, then choose Sent so the renter can sign it in their salon portal. Choose Signed only for a contract signed on paper. Signing locks the dates, rent and schedule."}
+      </p>
     </div>
   );
 }

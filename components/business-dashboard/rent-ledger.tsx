@@ -1,115 +1,120 @@
-import { randomUUID } from "node:crypto";
-import { recordPayment, saveCharge, voidRentEntry } from "@/app/account/dashboard/locations/actions";
+import { ReceiptText } from "lucide-react";
+import { collectRentInCash, recordCashPayment } from "@/app/account/dashboard/locations/actions";
 import { ActionForm } from "@/components/business-dashboard/action-form";
-import { DashboardSection, RecordStatus } from "@/components/business-dashboard/dashboard-ui";
-import { ChargeFields, Editor, PaymentFields } from "@/components/business-dashboard/record-fields";
-import { chargeStatus, formatRent, formatRentalDate, type RentCharge, type RentPayment } from "@/lib/booth-rentals";
-import { formatRole } from "@/lib/organizations";
+import { DashboardSection, EmptyState, RecordStatus } from "@/components/business-dashboard/dashboard-ui";
+import { CashPaymentFields, Editor } from "@/components/business-dashboard/record-fields";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatRent, formatRentalDate, invoiceStatus, type RentInvoice } from "@/lib/booth-rentals";
+import { formatRole } from "@/lib/utils";
 
-export function RentLedger({
-  locationId, renterId, charges, payments, today,
-}: { locationId: string; renterId: string; charges: RentCharge[]; payments: RentPayment[]; today: string }) {
-  const paymentsByCharge = new Map<string, RentPayment[]>();
-  for (const payment of payments) {
-    const receipts = paymentsByCharge.get(payment.charge_id) ?? [];
-    receipts.push(payment);
-    paymentsByCharge.set(payment.charge_id, receipts);
+const section = {
+  id: "rent", title: "Rent payments",
+  description: "Rent is invoiced on the signed contract’s schedule. Card payments appear here automatically. Record cash when you receive it.",
+};
+const list = "divide-y divide-border rounded-xl border border-border";
+const row = "space-y-3 px-3.5 py-4 sm:px-5";
+/** About three months of weekly rent. Older settled rent stays one click away. */
+const RECENT = 12;
+
+export function RentLedger({ locationId, renterId, invoices, collection, billable, today }: {
+  locationId: string;
+  renterId: string;
+  invoices: RentInvoice[];
+  /** Null before payments are set up. Undefined when Stripe could not be reached. */
+  collection: { status: string; cash: boolean } | null | undefined;
+  /** Whether a signed contract is in effect today. */
+  billable: boolean;
+  today: string;
+}) {
+  // Unpaid rent always stays in view, however old it is.
+  const isRecent = (invoice: RentInvoice, index: number) => index < RECENT || invoice.status === "open";
+  const recent = invoices.filter(isRecent);
+  const older = invoices.filter((invoice, index) => !isRecent(invoice, index));
+
+  function renderInvoice(invoice: RentInvoice) {
+    return (
+      <li key={invoice.id} className={row}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold tabular-nums">{formatRent(invoice.amount_cents)}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Due {formatRentalDate(invoice.due_on)}
+              {invoice.paid_on && ` · Paid ${formatRentalDate(invoice.paid_on)}${invoice.paid_with === "cash" ? " in cash" : ""}`}
+            </p>
+          </div>
+          <RecordStatus status={invoiceStatus(invoice, today)} />
+        </div>
+        {invoice.status === "open" && (
+          <Editor label="Record cash payment">
+            <ActionForm action={recordCashPayment.bind(null, locationId, renterId, invoice.id, invoice.amount_cents)} submitLabel="Record payment">
+              <CashPaymentFields amount={formatRent(invoice.amount_cents)} today={today} />
+            </ActionForm>
+          </Editor>
+        )}
+      </li>
+    );
   }
 
   return (
-    <DashboardSection id="rent" title="Rent ledger" description="Paid Stripe invoices appear here automatically. Record other payments against their due dates.">
-      <Editor label="Add a rent charge">
-        <ActionForm action={saveCharge.bind(null, locationId, renterId, null)} submitLabel="Add charge" resetOnSuccess>
-          <ChargeFields today={today} />
-        </ActionForm>
-      </Editor>
-      {charges.length ? (
-        <ul className="mt-4 space-y-3">
-          {charges.map((charge) => {
-            const status = chargeStatus(charge, today);
-            const balance = charge.voided_at ? 0 : charge.amount_cents - charge.paid_cents;
-            const receipts = paymentsByCharge.get(charge.id) ?? [];
-            return (
-              <li key={charge.id} className="space-y-4 rounded-xl border border-border px-3.5 py-4 sm:px-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-base font-semibold">Due {formatRentalDate(charge.due_on)}</h3>
-                    {charge.memo && <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{charge.memo}</p>}
-                  </div>
-                  <RecordStatus status={status} />
+    <DashboardSection {...section}>
+      <div className="space-y-4">
+        <p className="text-sm">
+          {collection?.cash
+            ? <>Collected in: <strong>Cash</strong></>
+            : <>Automatic payments: <strong>{collection ? formatRole(collection.status) : collection === null ? "Not set up" : "Status unavailable"}</strong></>}
+        </p>
+        {billable && collection !== undefined && !collection?.cash && (
+          <Editor label="Collect rent in cash">
+            <ActionForm action={collectRentInCash.bind(null, locationId, renterId)} submitLabel="Collect rent in cash">
+              <p className="text-sm text-muted-foreground">
+                {collection
+                  ? "The renter’s card stops being charged, including for rent that is still unpaid. Billing dates stay the same."
+                  : "The first rent is due today, and today sets the billing dates. The renter no longer needs to add a card."}
+                {" "}Rent keeps appearing here on schedule, and you record each payment. The renter can switch to card payments in their portal.
+              </p>
+            </ActionForm>
+          </Editor>
+        )}
+        {invoices.length ? (
+          <>
+            <ul className={list}>{recent.map(renderInvoice)}</ul>
+            {older.length > 0 && (
+              <Editor label={`Older payments (${older.length})`}>
+                <ul className={list}>{older.map(renderInvoice)}</ul>
+              </Editor>
+            )}
+          </>
+        ) : (
+          <EmptyState Icon={ReceiptText} title="No rent yet">
+            {billable
+              ? "Rent appears here once the renter adds a card, or once you choose to collect it in cash."
+              : "Rent appears here once a signed contract starts. Add one under Rental contracts."}
+          </EmptyState>
+        )}
+      </div>
+    </DashboardSection>
+  );
+}
+
+export function RentLedgerSkeleton() {
+  return (
+    <DashboardSection {...section}>
+      <div className="space-y-4">
+        <p className="text-sm">Automatic payments: <Skeleton className="w-14" /></p>
+        <ul className={list}>
+          {[1, 2, 3].map((placeholder) => (
+            <li key={placeholder} className={row}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-base"><Skeleton className="w-20" /></p>
+                  <p className="mt-1 text-sm"><Skeleton className="w-52" /></p>
                 </div>
-                <dl className="grid grid-cols-3 gap-2 text-sm">
-                  {[
-                    { label: "Charged", cents: charge.amount_cents },
-                    { label: "Applied", cents: charge.paid_cents },
-                    { label: "Balance", cents: balance },
-                  ].map(({ label, cents }) => (
-                    <div key={label} className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{label}</dt>
-                      <dd className="mt-1 wrap-anywhere font-semibold tabular-nums">{formatRent(cents)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {receipts.length > 0 && (
-                  <div className="border-t border-border pt-3">
-                    <h4 className="text-xs font-semibold text-muted-foreground">Payment history</h4>
-                    <ul className="mt-1 divide-y divide-border">
-                      {receipts.map((payment) => (
-                        <li key={payment.id} className="py-2.5">
-                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                            <span className="font-semibold tabular-nums">{formatRent(payment.amount_cents)}</span>
-                            <span className="text-muted-foreground">{formatRentalDate(payment.paid_on)} · {formatRole(payment.method)}</span>
-                            {payment.reference && <span className="wrap-anywhere text-muted-foreground">{payment.reference}</span>}
-                            {payment.voided_at && <RecordStatus status="Voided" />}
-                          </div>
-                          {!payment.voided_at && !payment.stripe_invoice_id && (
-                            <details className="mt-1.5 text-sm">
-                              <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">Void payment</summary>
-                              <div className="mt-2">
-                                <ActionForm action={voidRentEntry.bind(null, locationId, renterId, "payment", payment.id)}
-                                  submitLabel="Confirm void payment" variant="destructive">
-                                  <p className="text-muted-foreground">The payment stays in the history and the rent balance increases by {formatRent(payment.amount_cents)}.</p>
-                                </ActionForm>
-                              </div>
-                            </details>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {!charge.voided_at && (
-                  <div className="space-y-2">
-                    {balance > 0 && (
-                      <Editor label="Record a payment">
-                        <ActionForm action={recordPayment.bind(null, locationId, renterId, charge.id)} submitLabel="Record payment" resetOnSuccess>
-                          <PaymentFields charge={charge} today={today} receiptId={randomUUID()} />
-                        </ActionForm>
-                      </Editor>
-                    )}
-                    <Editor label="Edit rent charge">
-                      <ActionForm action={saveCharge.bind(null, locationId, renterId, charge.id)} submitLabel="Save charge">
-                        <ChargeFields charge={charge} today={today} />
-                      </ActionForm>
-                    </Editor>
-                    {charge.paid_cents === 0 && (
-                      <details className="px-1 pt-1">
-                        <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">Void charge</summary>
-                        <div className="mt-2">
-                          <ActionForm action={voidRentEntry.bind(null, locationId, renterId, "charge", charge.id)}
-                            submitLabel="Confirm void charge" variant="destructive">
-                            <p className="text-muted-foreground">The charge stays in the history and its balance is removed.</p>
-                          </ActionForm>
-                        </div>
-                      </details>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
+                <Skeleton className="h-6.5 w-14 rounded-full" />
+              </div>
+            </li>
+          ))}
         </ul>
-      ) : <p className="mt-4 text-sm text-muted-foreground">No charges have been added for this renter.</p>}
+      </div>
     </DashboardSection>
   );
 }

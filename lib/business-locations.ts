@@ -7,12 +7,11 @@ import {
   type BoothRenter,
   type BusinessLocation,
   type RentalContract,
-  type RentCharge,
-  type RentPayment,
+  type RentInvoice,
 } from "@/lib/booth-rentals";
 
 const LOCATION_FIELDS =
-  "id, name, kind, address, active_renters, outstanding_cents, overdue_cents, received_cents, contracts_ending";
+  "id, name, kind, address, active_renters, outstanding_cents, overdue_cents, received_cents, received_cash_cents, contracts_ending";
 const RENTER_FIELDS =
   "id, name, booth, email, phone, status, notes, outstanding_cents, overdue_cents";
 
@@ -121,24 +120,17 @@ export async function getRenterRecords({ supabase, organizationId, location, ren
       .order(dateField, { ascending: false })
       .order("id");
 
-  const [charges, payments, contracts] = await Promise.all([
+  const [invoices, contracts] = await Promise.all([
     readRows(
       (offset, limit) =>
-        renterRecords("booth_rent_charges", "id, due_on, amount_cents, paid_cents, memo, voided_at", "due_on")
+        renterRecords("booth_rent_invoices", "id, due_on, amount_cents, status, paid_on, paid_with", "due_on")
           .range(offset, offset + limit - 1)
-          .returns<RentCharge[]>(),
-      "Unable to load rent charges.",
-    ),
-    readRows(
-      (offset, limit) =>
-        renterRecords("booth_rent_payments", "id, charge_id, paid_on, amount_cents, method, reference, stripe_invoice_id, voided_at", "paid_on")
-          .range(offset, offset + limit - 1)
-          .returns<RentPayment[]>(),
+          .returns<RentInvoice[]>(),
       "Unable to load rent payments.",
     ),
     readRows(
       (offset, limit) =>
-        renterRecords("booth_rental_contracts", "id, title, status, starts_on, ends_on, signed_on, amount_cents, cadence, notes", "starts_on")
+        renterRecords("booth_rental_contracts", "id, title, status, starts_on, ends_on, signed_on, signed_name, amount_cents, cadence, notes", "starts_on")
           .range(offset, offset + limit - 1)
           .returns<RentalContract[]>(),
       "Unable to load rental contracts.",
@@ -153,5 +145,5 @@ export async function getRenterRecords({ supabase, organizationId, location, ren
       )
     : [];
 
-  return { charges, payments, contracts, attachedPdfs: new Set(pdfs.map(({ name }) => name)) };
+  return { invoices, contracts, attachedPdfs: new Set(pdfs.map(({ name }) => name)) };
 }

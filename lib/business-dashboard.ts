@@ -3,15 +3,16 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import createClient from "@/app/supabase/server";
 import { requireUser } from "@/lib/auth";
-import { getMyMemberships, ORGANIZATION_ROLES, type OrganizationMembership } from "@/lib/organizations";
+import { getMyMemberships, type OrganizationMembership } from "@/lib/organizations";
 
 export const BUSINESS_DASHBOARD_PATH = "/account/dashboard";
 
 /**
- * Roles that may open the QBG business dashboard. Keep in sync with
- * public.can_view_business_dashboard() in supabase/migrations.
+ * Roles that may open the QBG business dashboard. The other team roles (front desk, stylist and
+ * booth renter) may not. Keep in sync with public.can_view_business_dashboard() in
+ * supabase/migrations.
  */
-export const BUSINESS_DASHBOARD_ROLES: readonly string[] = ORGANIZATION_ROLES;
+export const BUSINESS_DASHBOARD_ROLES: readonly string[] = ["owner", "admin", "member"];
 
 let warnedMissingOrganizationId = false;
 

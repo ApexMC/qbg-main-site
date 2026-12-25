@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { LoaderCircle, Send } from "lucide-react";
-import { type ContactMessage, limits } from "@/lib/contact";
+import { type ContactMessage, limits, spamTrap } from "@/lib/contact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -107,7 +107,7 @@ export function useContactForm(details: (data: FormData) => Details, success: st
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: data.get("name"), email: data.get("email"), ...details(data) }),
+        body: JSON.stringify({ name: data.get("name"), email: data.get("email"), [spamTrap]: data.get(spamTrap), ...details(data) }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
@@ -129,6 +129,10 @@ export function ContactSubmit({ state, label }: { state: ReturnType<typeof useCo
   const { sending, notice } = state;
   return (
     <>
+      {/* People never see this field. Spam bots tend to fill it, and the server turns those away. */}
+      <div className="hidden" aria-hidden="true">
+        <label>Leave this field blank <input name={spamTrap} tabIndex={-1} autoComplete="off" /></label>
+      </div>
       <Button type="submit" size="lg" className="w-full rounded-full sm:w-auto" disabled={sending}>
         {sending ? <LoaderCircle className="animate-spin" /> : <Send />}
         {sending ? "Sending…" : label}

@@ -135,7 +135,7 @@ export default function Navigation() {
             size="icon"
             className="rounded-full lg:hidden"
             aria-expanded={open}
-            aria-controls={open ? "mobile-navigation" : undefined}
+            aria-controls="mobile-navigation"
             aria-label={open ? "Close navigation" : "Open navigation"}
             onClick={() => setOpenPath(open ? null : pathname)}
           >
@@ -144,35 +144,38 @@ export default function Navigation() {
         </div>
       </div>
 
-      {open && (
-        <div
-          ref={menu}
-          id="mobile-navigation"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background px-5 py-5 shadow-xl animate-in fade-in slide-in-from-top-2 duration-200 lg:hidden"
-        >
-          <nav aria-label="Mobile navigation" className="mx-auto grid max-w-7xl gap-1">
-            {links.map((link) => {
-              const active = isActive(link.href);
-              return (
-                <Button
-                  key={link.href}
-                  asChild
-                  variant={active ? "secondary" : "ghost"}
-                  className="h-12 justify-start rounded-xl text-base"
+      {/* Always rendered, so it can animate out as well as in. */}
+      <div
+        ref={menu}
+        id="mobile-navigation"
+        inert={!open}
+        className={cn(
+          "absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background px-5 py-5 shadow-xl transition-[opacity,translate,display] transition-discrete ease-out starting:-translate-y-2 starting:opacity-0 lg:hidden",
+          open ? "duration-200" : "hidden -translate-y-2 opacity-0 duration-150",
+        )}
+      >
+        <nav aria-label="Mobile navigation" className="mx-auto grid max-w-7xl gap-1">
+          {links.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Button
+                key={link.href}
+                asChild
+                variant={active ? "secondary" : "ghost"}
+                className="h-12 justify-start rounded-xl text-base"
+              >
+                <Link
+                  href={link.href}
+                  onClick={() => setOpenPath(null)}
+                  aria-current={active ? "page" : undefined}
                 >
-                  <Link
-                    href={link.href}
-                    onClick={() => setOpenPath(null)}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {link.label}
-                  </Link>
-                </Button>
-              );
-            })}
-          </nav>
-        </div>
-      )}
+                  {link.label}
+                </Link>
+              </Button>
+            );
+          })}
+        </nav>
+      </div>
     </header>
   );
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isDashboardId, parseRentAmount } from "@/lib/booth-rentals";
+import { isDashboardId } from "@/lib/booth-rentals";
 import { BUSINESS_DASHBOARD_PATH } from "@/lib/business-dashboard";
 import { locationPath } from "@/lib/business-locations";
 import { requireSalonManager, ROSTER_PATH, salonService } from "@/lib/salon/access";
@@ -38,9 +38,7 @@ export async function createSalonAccount(_: FormResult, form: FormData): Promise
 
   const service = salonService();
   const location = role === "booth_renter" ? field(form, "location_id") : null;
-  const weekly = role === "booth_renter" ? parseRentAmount(field(form, "weekly")) : null;
   if (role === "booth_renter") {
-    if (!weekly || weekly < 50) return { error: "Enter weekly rent of at least $0.50." };
     if (!location || !isDashboardId(location)) return { error: "Choose a salon location." };
     const { data } = await service.from("business_locations").select("id")
       .eq("organization_id", organizationId).eq("id", location).eq("kind", "salon").maybeSingle();
@@ -74,7 +72,7 @@ export async function createSalonAccount(_: FormResult, form: FormData): Promise
     organization_id: organizationId,
     user_id: data.user?.id ?? null,
     first_name: first, last_name: last, email, phone: phone || null, role,
-    weekly_cents: weekly, location_id: location,
+    location_id: location,
     activated_at: immediate ? new Date().toISOString() : null,
   }).select("id").single();
   if (saved.error) {
